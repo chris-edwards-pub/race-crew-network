@@ -72,6 +72,7 @@ Semantic Versioning (SemVer): `MAJOR.MINOR.PATCH`
 - **All new features and bug fixes MUST include tests** — write and run tests for every code change before considering it complete
 - **Always ask the user before running tests** — never run `pytest` without prompting first
 - **Run the full test suite (`pytest`) after every change** to ensure nothing is broken
+- **Browser testing:** before a PR that touches templates, static JS/CSS, or routes, run `/browser-test` (`.claude/skills/browser-test/SKILL.md`) — Claude in Chrome drives the locally running app (`docker compose up` or `./dev.sh start`), checks core flows, the branch's changed pages, responsive widths, and console errors. Ask the user before running it, same as pytest. It complements pytest; it does not replace required tests
 
 ## Docker
 - Local dev: `docker compose up --build`

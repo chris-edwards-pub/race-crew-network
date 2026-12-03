@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Security
+
+## 0.78.0
+- Add `/browser-test` Claude Code skill (`.claude/skills/browser-test/`): Claude in Chrome smoke-tests the locally running app — core flows, pages changed on the branch, mobile/tablet/desktop widths, console errors — and reports pass/fail. Documented in README and CLAUDE.md
+
+### Security
 - 2026-11-26: rebuilt image `:0.77.3-20261126` to fix CVE-2026-124851 (libzstd1)
 - 2026-11-21: rebuilt image `:0.77.3-20261121` to fix CVE-2026-28684 (python-dotenv); merged Dependabot #184
 
