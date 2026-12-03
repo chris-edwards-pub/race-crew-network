@@ -127,6 +127,24 @@ Open http://localhost and login with your admin credentials.
 4. They click the invite link, confirm their name/initials, set a password, and they're in
 5. Use the **Resend** button next to pending crew to re-send the invite (once per day)
 
+### Browser testing (Claude in Chrome)
+
+Alongside `pytest`, Claude Code can smoke-test the running app in your own Chrome
+using the project skill in `.claude/skills/browser-test/`.
+
+One-time setup:
+1. Install the **Claude in Chrome** extension and sign in with your Claude account
+2. In Claude Code run `/chrome` (or start with `claude --chrome`) to connect it
+3. In the extension, allow access to `localhost`
+
+Then start the app (`docker compose up --build` or `./dev.sh start`) and run
+`/browser-test` in Claude Code. It logs in with `INIT_ADMIN_EMAIL` /
+`INIT_ADMIN_PASSWORD` from `.env`, walks the core flows (schedule, regatta
+create/edit/delete, RSVP, crew, admin pages), focuses on pages changed on the
+current branch, checks mobile/tablet/desktop widths and console errors, and
+prints a pass/fail report. It creates and deletes a throwaway
+`BROWSER-TEST <timestamp>` regatta and never sends email or calls the AI import.
+
 ### Stop
 
 ```bash
