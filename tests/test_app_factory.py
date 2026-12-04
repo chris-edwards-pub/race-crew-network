@@ -27,6 +27,16 @@ class TestAppFactory:
         assert "regattas" in app.blueprints
         assert "calendar" in app.blueprints
 
+    def test_version_endpoint(self, client):
+        resp = client.get("/version")
+        assert resp.status_code == 200
+        assert resp.get_json() == {"version": __version__}
+        assert resp.headers["Cache-Control"] == "no-store"
+
+    def test_version_endpoint_post_not_allowed(self, client):
+        resp = client.post("/version")
+        assert resp.status_code == 405
+
     def test_version_in_context(self, client):
         resp = client.get("/login", follow_redirects=True)
         assert resp.status_code == 200

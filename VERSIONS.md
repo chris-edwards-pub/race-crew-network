@@ -4,6 +4,11 @@
 
 ### Security
 
+## 0.79.0
+- Add public `GET /version` endpoint returning `{"version": "X.Y.Z"}` (`Cache-Control: no-store`)
+- Deploy verification now polls `/version` and fails the deploy if the live version doesn't match the release (push deploys and nightly security rebuilds)
+- Add `/verify-deploy` Claude Code skill: after merge + tag, watches the deploy run and confirms the live `/version` and page footer show the new version
+
 ## 0.78.0
 - Add `/browser-test` Claude Code skill (`.claude/skills/browser-test/`): Claude in Chrome smoke-tests the locally running app — core flows, pages changed on the branch, mobile/tablet/desktop widths, console errors — and reports pass/fail. Documented in README and CLAUDE.md
 

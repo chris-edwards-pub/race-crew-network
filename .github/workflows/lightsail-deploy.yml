@@ -10,6 +10,11 @@ on:
         description: "Full image reference to deploy"
         required: true
         type: string
+      version:
+        description: "App version expected at /version once live (skips the check if empty)"
+        required: false
+        type: string
+        default: ""
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -85,6 +90,7 @@ jobs:
         env:
           SERVICE: ${{ vars.CONTAINER_SERVICE_NAME }}
           IMAGE: ${{ inputs.image }}
+          EXPECTED_VERSION: ${{ inputs.version }}
         run: |
           # Wait up to 20 minutes for the new deployment to become ACTIVE
           for i in $(seq 1 80); do
@@ -116,5 +122,24 @@ jobs:
             echo "::error::Service returned HTTP $CODE"
             exit 1
           fi
+
+          # Traffic can lag briefly behind ACTIVE, so poll /version
+          LIVE=""
+          if [ -n "$EXPECTED_VERSION" ]; then
+            for i in $(seq 1 20); do
+              LIVE=$(curl -s --max-time 15 "${URL%/}/version" | jq -r '.version // empty' 2>/dev/null || true)
+              echo "GET ${URL%/}/version -> '$LIVE' (expected $EXPECTED_VERSION, attempt $i/20)"
+              [ "$LIVE" = "$EXPECTED_VERSION" ] && break
+              sleep 15
+            done
+            if [ "$LIVE" != "$EXPECTED_VERSION" ]; then
+              echo "::error::Live version is '$LIVE', expected '$EXPECTED_VERSION'"
+              exit 1
+            fi
+          fi
+
           echo "## ✅ Deployed and verified" >> "$GITHUB_STEP_SUMMARY"
           echo "\`$IMAGE\` is ACTIVE; $URL returned HTTP $CODE" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$EXPECTED_VERSION" ]; then
+            echo "\`/version\` reports **$LIVE**" >> "$GITHUB_STEP_SUMMARY"
+          fi

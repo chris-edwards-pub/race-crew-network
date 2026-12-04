@@ -32,6 +32,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      version: ${{ steps.tags.outputs.version }}
 
     steps:
       - name: Checkout code
@@ -55,6 +57,7 @@ jobs:
           VERSION=$(grep -oP '(?<=__version__ = ")[^"]+' app/__init__.py)
           IMAGE="$REGISTRY/$IMAGE_NAME"
           echo "Detected version: $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           {
             echo "tags<<EOF"
             echo "$IMAGE:latest"
@@ -148,8 +151,9 @@ jobs:
 
   deploy:
     name: Deploy
-    needs: scan-image
+    needs: [build-and-push, scan-image]
     uses: ./.github/workflows/lightsail-deploy.yml
     with:
       image: ghcr.io/chris-edwards-pub/race-crew-network:${{ github.sha }}
+      version: ${{ needs.build-and-push.outputs.version }}
     secrets: inherit

@@ -30,6 +30,7 @@ Semantic Versioning (SemVer): `MAJOR.MINOR.PATCH`
   - `feature/` branches bump MINOR (e.g. 0.13.0 → 0.14.0)
   - `fix/` branches bump PATCH (e.g. 0.14.0 → 0.14.1)
 - **After merging, tag the merge commit:** `git tag v<version>` and `git push origin --tags`
+- **Then verify the deploy:** run `/verify-deploy` (`.claude/skills/verify-deploy/SKILL.md`) to watch the "Deploy to Lightsail" run and confirm `https://www.racecrew.net/version` (and the page footer) show the new version
 
 ### Security maintenance (automated, no release)
 - `vulnerability-scan.yml` runs nightly (06:00 UTC): Trivy scans the deployed `:latest` image and open HIGH/CRITICAL Dependabot alerts are fetched
