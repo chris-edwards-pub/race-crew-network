@@ -438,6 +438,29 @@ Trivy scan of :latest (HIGH/CRITICAL) + open MEDIUM+ Dependabot alerts
   closes itself.
 - If the findings haven't changed since the issue was last updated, the nightly
   run doesn't rebuild again.
+
+### Claude model check
+
+`claude-model-check.yml` runs every Monday at 07:00 UTC (and on demand) and
+checks the model in `CLAUDE_MODEL` (`app/admin/ai_service.py`) with
+`scripts/check_claude_model.py`:
+
+- **Available?** `models.retrieve` on the Anthropic Models API (no tokens used;
+  uses the `ANTHROPIC_API_KEY` repo secret).
+- **Deprecated?** Looks the model up on Anthropic's
+  [model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations)
+  page. Models are deprecated at least 60 days before retirement, so this is the
+  advance warning.
+
+If the model is gone, Deprecated or Retired, it opens an issue labelled
+`ai/model-check` (comments on it if the status changes, and closes it once the
+model is available and Active again). Inconclusive runs (API or page
+unreachable) only show a warning. To fix: pick a replacement, update
+`CLAUDE_MODEL` and the pricing constants in `ai_service.py` on a `fix/` branch,
+and `/release`.
+
+Test the issue path: `gh workflow run claude-model-check.yml -f model=claude-sonnet-4-5`.
+Locally: `.venv/bin/python scripts/check_claude_model.py [--model <id>]`.
 - Run it manually with `gh workflow run vulnerability-scan.yml`. To exercise the
   whole loop on a clean image: `gh workflow run vulnerability-scan.yml -f force_rebuild=true`.
 

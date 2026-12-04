@@ -36,6 +36,7 @@ Semantic Versioning (SemVer): `MAJOR.MINOR.PATCH`, tracked in `app/__init__.py` 
 - `deps/` branches **do not bump the version**; they add a line under `## Unreleased` → `### Security`
 - Every merge to `master` from `feature/`/`fix/` is tagged `v<version>`, then verified with `/verify-deploy`
 - Nightly security rebuilds are automated (`vulnerability-scan.yml`, see README "Nightly security scan"); humans only act on the `security/vulnerability-scan` issue, with `/security-fix`
+- A weekly `claude-model-check.yml` opens an `ai/model-check` issue if `CLAUDE_MODEL` is unavailable, deprecated or retired; fix it on a `fix/` branch
 
 ## Task Tracking
 - When working on complex or multi-step tasks, create a todo list to track progress and remain on track

@@ -1,0 +1,105 @@
+name: Claude Model Check
+
+# Weekly: is the Claude model in app/admin/ai_service.py (CLAUDE_MODEL) still
+# served by the API, and is it still "Active" on Anthropic's deprecations page?
+#   → problem (404, Deprecated or Retired): open/update an issue
+#   → ok: close any open issue
+#   → warning (couldn't tell): no issue change, run shows a warning
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"   # Mondays 07:00 UTC
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model ID to check instead of CLAUDE_MODEL (e.g. claude-sonnet-4-5 to test the issue path)"
+        required: false
+        default: ""
+        type: string
+
+concurrency:
+  group: claude-model-check
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  ISSUE_LABEL: ai/model-check
+
+jobs:
+  check:
+    name: Check Claude model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install anthropic requests
+
+      - name: Run model check
+        id: check
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          ARGS=(--report-file report.md)
+          if [ -n "$MODEL" ]; then ARGS+=(--model "$MODEL"); fi
+          python scripts/check_claude_model.py "${ARGS[@]}"
+
+      - name: Open, update or close issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STATUS: ${{ steps.check.outputs.status }}
+          HASH: ${{ steps.check.outputs.hash }}
+          MODEL: ${{ steps.check.outputs.model }}
+        run: |
+          ISSUE=$(gh issue list --label "$ISSUE_LABEL" --state open --json number --jq '.[0].number // empty')
+
+          case "$STATUS" in
+            ok)
+              if [ -n "$ISSUE" ]; then
+                gh issue comment "$ISSUE" --body "Claude model \`$MODEL\` is available and Active ($(date -u +%F)). Closing."
+                gh issue close "$ISSUE" --reason completed
+              fi
+              ;;
+            problem)
+              gh label create "$ISSUE_LABEL" --color d93f0b \
+                --description "Automated Claude model availability/deprecation check" 2>/dev/null || true
+
+              if [ -n "$ISSUE" ] && \
+                 gh issue view "$ISSUE" --json body,comments --jq '.body, .comments[].body' | grep -q "model-check-hash: $HASH"; then
+                echo "::notice::Status unchanged since issue #$ISSUE; nothing to do"
+                exit 0
+              fi
+
+              {
+                echo ""
+                echo "cc @${{ github.repository_owner }}"
+                echo ""
+                echo "> [Workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · model-check-hash: $HASH"
+              } >> report.md
+
+              if [ -n "$ISSUE" ]; then
+                gh issue comment "$ISSUE" --body-file report.md
+              else
+                gh issue create --title "Claude model \`$MODEL\` is deprecated or unavailable" \
+                  --label "$ISSUE_LABEL" --body-file report.md
+              fi
+              ;;
+            *)
+              echo "::notice::Inconclusive check; leaving issues unchanged"
+              ;;
+          esac

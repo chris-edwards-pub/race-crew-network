@@ -4,6 +4,9 @@
 
 ### Security
 
+## 0.81.0
+- Add weekly Claude model check (`.github/workflows/claude-model-check.yml`, Mondays 07:00 UTC): `scripts/check_claude_model.py` reads `CLAUDE_MODEL` from `app/admin/ai_service.py`, confirms it's still served via the Models API and still "Active" on Anthropic's model-deprecations page, and opens an `ai/model-check` issue if it's gone, deprecated or retired (closes it once the model is healthy again)
+
 ## 0.80.1
 - Local Docker: `docker-compose.yml` now builds `DATABASE_URL` from `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE`, so the password is set once in `.env` and the app can't drift from the one MySQL was initialised with (the cause of "Access denied for user 'racecrew'"). `DATABASE_URL` is removed from `.env.example`; production is unchanged
 
