@@ -155,7 +155,12 @@ alongside `pytest`, before any PR that changes app code, templates or routes.
 ### Other Claude Code skills
 
 Project skills in `.claude/skills/` cover the repetitive workflows from `AGENTS.md`.
-Each asks before running tests or doing anything that pushes to GitHub:
+Tests (`pytest` and `/browser-test`) run in the `test-runner` subagent
+(`.claude/agents/test-runner.md`, Sonnet at low effort), which only runs and reports
+and never edits code. Before shipping, `/release` has the `code-reviewer` subagent
+(`.claude/agents/code-reviewer.md`, Sonnet at low effort, read-only) review the branch diff
+for bugs, security issues and missing tests or migrations. Everything else runs in the main
+session:
 
 | Skill | Use it to |
 | --- | --- |

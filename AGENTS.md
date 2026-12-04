@@ -61,6 +61,8 @@ Semantic Versioning (SemVer): `MAJOR.MINOR.PATCH`, tracked in `app/__init__.py` 
 - **Patterns**: use `unittest.mock.patch` for external APIs (Anthropic, requests); all fixtures are function-scoped
 - **All new features and bug fixes MUST include tests** — write and run tests for every code change before considering it complete
 - Run tests (`pytest`, and `/browser-test` when required) without asking
+- **Run tests in the `test-runner` subagent** (`.claude/agents/test-runner.md`, Sonnet, low effort): use the Agent tool with `subagent_type: "test-runner"` for `pytest`; `/browser-test` forks into it automatically. Fix failures in the main session, then rerun through the subagent
+- **Review code in the `code-reviewer` subagent** (`.claude/agents/code-reviewer.md`, Sonnet, low effort, read-only) before shipping: `/release` runs it on the branch diff; fix `important` findings in the main session
 - **Run the full test suite (`pytest`) after every change** to ensure nothing is broken
 - **Browser testing (required):** before any commit/PR that changes app code, templates, routes or static JS/CSS, run `/browser-test` against the Docker containers (`docker compose up --build`, http://localhost). It complements pytest; it doesn't replace it. `./dev.sh` is not a substitute unless the user asks
 - Local admin credentials are set via `INIT_ADMIN_EMAIL` and `INIT_ADMIN_PASSWORD` in `.env`

@@ -76,12 +76,19 @@ Leave out the release's `### Security` subsection if Unreleased had no security 
      && .venv/bin/flake8 $FILES
    ```
 
-3. Run `.venv/bin/pytest -q`. Every change needs tests; if the branch adds behaviour without
-   tests, write them before going on. If pytest already passed in this session and nothing
-   changed since, don't rerun it.
-4. If section 1 found app code, template, route or static changes, run `/browser-test` and
-   continue only when it passes. Otherwise (scripts, workflows, tests, docs, skills only) skip it
-   and note "browser test not needed" in the PR.
+3. Run pytest in the `test-runner` subagent (Agent tool, `subagent_type: "test-runner"`,
+   prompt: "Run the full pytest suite and report"). It runs on Sonnet at low effort. Every change
+   needs tests; if the branch adds behaviour without tests, write them before going on. If pytest
+   already passed in this session and nothing changed since, don't rerun it.
+4. Code review in the `code-reviewer` subagent (Agent tool, `subagent_type: "code-reviewer"`,
+   prompt: "Review this branch against master and report"). Sonnet, low effort, read-only. Fix
+   every `important` finding in the main session (then rerun the affected checks); fix nits when
+   quick, otherwise list them in the PR body. If a finding looks wrong, note why in the PR rather
+   than changing the code. Stop and report if a finding needs a decision from the user.
+5. If section 1 found app code, template, route or static changes, run `/browser-test` (it runs
+   in the `test-runner` subagent automatically) and continue only when it passes. Otherwise
+   (scripts, workflows, tests, docs, skills only) skip it and note "browser test not needed" in
+   the PR.
 
 ## 4. Ship (no confirmation needed)
 

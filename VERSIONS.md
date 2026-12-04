@@ -4,6 +4,9 @@
 
 ### Security
 
+## 0.81.2
+- Add Claude Code subagents (Sonnet, low effort): `test-runner` (`.claude/agents/test-runner.md`) runs `pytest` and reports results, and `/browser-test` now forks into it automatically; `code-reviewer` (`.claude/agents/code-reviewer.md`, read-only) reviews the branch diff for bugs, security issues and missing tests/migrations/version bumps. `/release` runs both and fixes `important` review findings before shipping. AGENTS.md and README updated
+
 ## 0.81.1
 - `/release` now runs the whole release end to end without asking at each step: creates the branch if still on `master`, runs `pytest`, runs `/browser-test` only when app code, templates, routes or static files changed, then commit → push → PR → merge → tag → cleanup → `/verify-deploy`. It stops and reports on any failure. AGENTS.md updated to match (tests no longer need a prompt; no commits outside a release)
 

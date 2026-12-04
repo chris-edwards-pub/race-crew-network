@@ -1,6 +1,9 @@
 ---
 name: browser-test
 description: Build and run the app in the local Docker containers and smoke-test it in the user's Chrome via Claude in Chrome (mcp__claude-in-chrome__* tools) before a PR — core flows, the branch's changed pages, /version, responsive widths and console errors. Use when the user asks for browser testing, UI testing, or runs /browser-test. Required before commit/PR whenever app code, templates, routes or static files changed.
+context: fork
+agent: test-runner
+background: false
 ---
 
 # Browser test (Claude in Chrome, local Docker)
