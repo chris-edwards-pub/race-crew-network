@@ -4,6 +4,10 @@
 
 ### Security
 
+## 0.81.3
+- Security: the login page's `?next=` parameter now only redirects to a path on this site. Absolute URLs (`https://…`), scheme-relative `//host`, backslash forms and control characters are ignored and the user lands on `/`, closing an open redirect a phishing link could use right after a real login
+- Fix login not returning you to the page you were trying to open: the login form dropped `?next=`, so after a logged-out visit to e.g. `/profile` you always landed on `/`. The form now keeps it
+
 ## 0.81.2
 - Add Claude Code subagents (Sonnet, low effort): `test-runner` (`.claude/agents/test-runner.md`) runs `pytest` and reports results, and `/browser-test` now forks into it automatically; `code-reviewer` (`.claude/agents/code-reviewer.md`, read-only) reviews the branch diff for bugs, security issues and missing tests/migrations/version bumps. `/release` runs both and fixes `important` review findings before shipping. AGENTS.md and README updated
 

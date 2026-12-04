@@ -21,7 +21,7 @@
         <div class="card shadow-sm">
             <div class="card-body">
                 <h4 class="card-title mb-3">Login</h4>
-                <form method="POST" action="{{ url_for('auth.login') }}">
+                <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
                         <label for="email" class="form-label">Email</label>
