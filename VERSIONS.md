@@ -4,6 +4,9 @@
 
 ### Security
 
+## 0.81.1
+- `/release` now runs the whole release end to end without asking at each step: creates the branch if still on `master`, runs `pytest`, runs `/browser-test` only when app code, templates, routes or static files changed, then commit → push → PR → merge → tag → cleanup → `/verify-deploy`. It stops and reports on any failure. AGENTS.md updated to match (tests no longer need a prompt; no commits outside a release)
+
 ## 0.81.0
 - Add weekly Claude model check (`.github/workflows/claude-model-check.yml`, Mondays 07:00 UTC): `scripts/check_claude_model.py` reads `CLAUDE_MODEL` from `app/admin/ai_service.py`, confirms it's still served via the Models API and still "Active" on Anthropic's model-deprecations page, and opens an `ai/model-check` issue if it's gone, deprecated or retired (closes it once the model is healthy again)
 
