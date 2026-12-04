@@ -76,6 +76,10 @@ Edit `.env` and set `SECRET_KEY`, `INIT_ADMIN_EMAIL`, `INIT_ADMIN_PASSWORD`, and
 optionally `ANTHROPIC_API_KEY` for the AI schedule import feature. Leave
 `BUCKET_NAME` empty to use local filesystem storage for uploads (files are saved
 to the `uploads/` directory); set it to an S3 bucket name for production.
+Don't set `DATABASE_URL` in `.env`: `docker-compose.yml` builds it from
+`MYSQL_USER`, `MYSQL_PASSWORD` and `MYSQL_DATABASE`, so the app always uses
+the password the MySQL container was created with (`./dev.sh` sets its own).
+Keep `MYSQL_PASSWORD` free of `@`, `:` and `/`.
 
 ```bash
 ./dev.sh start

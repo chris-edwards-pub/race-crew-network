@@ -26,19 +26,11 @@ only if the user asks for it.
    (`grep -oE '__version__ = "[^"]+"' app/__init__.py`). A match proves the container was rebuilt
    from the current code. A stale version means the build didn't pick up the changes; stop and say so.
 4. If `web` keeps restarting, read `docker compose logs web | tail -30`:
-   - `Access denied for user ...` → the password in `.env` `DATABASE_URL` doesn't match
-     `MYSQL_PASSWORD` that the MySQL volume was initialised with. Don't edit `.env`. Write a
-     compose override in the scratchpad that interpolates from `.env`, so no secret is written:
-
-     ```yaml
-     services:
-       web:
-         environment:
-           DATABASE_URL: "mysql+pymysql://${MYSQL_USER}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE}"
-     ```
-
-     Then run `docker compose -f docker-compose.yml -f <override> up -d web`, and tell the user
-     to fix `.env`.
+   - `Access denied for user ...` → `docker-compose.yml` builds `DATABASE_URL` from `.env`
+     `MYSQL_*`, so `MYSQL_PASSWORD` no longer matches the one the `mysql_data` volume was
+     created with (it only applies on first init). Don't edit `.env` or delete the volume;
+     report it and let the user choose: restore the old password, or `docker compose down -v`
+     (wipes the local DB).
    - Anything else → report the error and stop.
 5. Credentials: read `INIT_ADMIN_EMAIL` and `INIT_ADMIN_PASSWORD` from `.env` at runtime. The
    entrypoint runs `flask init-admin`, so the admin exists even on a fresh volume. Never write the

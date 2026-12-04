@@ -97,7 +97,7 @@ docker compose exec web flask db current
 ```
 
 All four must succeed, and `current` must end on the new ID. If `web` fails with
-`Access denied`, use the `DATABASE_URL` compose override described in `/browser-test` preflight.
+`Access denied`, see `/browser-test` preflight step 4.
 If downgrade fails, fix `downgrade()`; don't skip it.
 
 Then ask, and run `.venv/bin/pytest -q`.

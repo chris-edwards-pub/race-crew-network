@@ -4,6 +4,9 @@
 
 ### Security
 
+## 0.80.1
+- Local Docker: `docker-compose.yml` now builds `DATABASE_URL` from `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE`, so the password is set once in `.env` and the app can't drift from the one MySQL was initialised with (the cause of "Access denied for user 'racecrew'"). `DATABASE_URL` is removed from `.env.example`; production is unchanged
+
 ## 0.80.0
 - Add Claude Code skills: `/release` (version bump, `VERSIONS.md`, checks, then commit → PR → merge → tag → cleanup → `/verify-deploy`, confirming each step), `/new-migration` (hand-written Alembic migration with the next sequential revision ID, verified upgrade → downgrade → upgrade on local Docker MySQL) and `/security-fix` (resolve a `security/vulnerability-scan` issue or Dependabot alert on a `deps/` branch, verified with `pytest` and a local Trivy scan)
 - `/verify-deploy` now waits for the deploy run with a loop that tolerates GitHub API errors (`gh run watch` exited 1 on a transient 502)
