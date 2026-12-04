@@ -16,6 +16,7 @@ from app.admin.email_service import (_send_via_ses, is_email_configured,
                                      send_email)
 from app.auth import bp
 from app.models import RSVP, Document, Regatta, User, skipper_crew
+from app.security import is_safe_redirect_target
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +112,8 @@ def login():
         if user and user.invite_token is None and user.check_password(password):
             login_user(user)
             next_page = request.args.get("next")
+            if not is_safe_redirect_target(next_page):
+                next_page = None
             return redirect(next_page or url_for("regattas.index"))
 
         flash("Invalid email or password.", "error")
