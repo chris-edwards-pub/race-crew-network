@@ -159,7 +159,7 @@ Each asks before running tests or doing anything that pushes to GitHub:
 
 | Skill | Use it to |
 | --- | --- |
-| `/release` | Ship a `feature/`, `fix/` or `deps/` branch: version bump, `VERSIONS.md` (incl. the `## Unreleased` / `### Security` convention), lint, `pytest`, `/browser-test`, then commit → PR → merge → tag → cleanup → `/verify-deploy` |
+| `/release` | Ship a `feature/`, `fix/` or `deps/` branch: version bump, `VERSIONS.md` (incl. the `## Unreleased` / `### Security` convention), lint, `pytest`, `/browser-test` (only when app code, templates, routes or static files changed), then commit → PR → merge → tag → cleanup → `/verify-deploy`, all without stopping to ask (stops only on a failure) |
 | `/verify-deploy` | After a tag, watch the deploy run and confirm `https://www.racecrew.net/version` and the footer show the new version |
 | `/new-migration` | Write an Alembic migration in the repo's style (next sequential revision ID) and check upgrade → downgrade → upgrade against the local Docker MySQL |
 | `/security-fix` | Resolve an open `security/vulnerability-scan` issue or Dependabot alert on a `deps/` branch, verified with `pytest` and a local Trivy scan |

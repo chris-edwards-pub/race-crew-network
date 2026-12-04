@@ -1,12 +1,18 @@
 ---
 name: release
-description: Ship the current feature/, fix/ or deps/ branch the Race Crew Network way — version bump, VERSIONS.md (incl. the Unreleased/Security convention), README check, lint, pytest, /browser-test gate, then commit → push → PR → merge → tag → branch cleanup → /verify-deploy, confirming with the user at every step. Use when the user says to ship/release/merge the branch or "commit, push, merge etc.", or runs /release.
+description: Ship the current feature/, fix/ or deps/ branch the Race Crew Network way — version bump, VERSIONS.md (incl. the Unreleased/Security convention), README check, lint, pytest, /browser-test gate, then commit → push → PR → merge → tag → branch cleanup → /verify-deploy, end to end without asking for confirmation (stops only on a failure). Use when the user says to ship/release/merge the branch or "commit, push, merge etc.", or runs /release.
 ---
 
 # Release a branch
 
-Takes a finished branch to production. **Ask the user before each numbered step in section 4,
-and before running pytest or `/browser-test`.** One approval covers only the step it was given for.
+Takes finished work to production. **Run every step below without asking the user** — branch,
+version bump, checks, pytest, `/browser-test` (only when needed), commit, push, PR, merge, tag,
+cleanup and `/verify-deploy`. Invoking `/release` (or saying "ship it") is the approval for all of it.
+
+**Stop and report instead of continuing** when something goes wrong: lint, pytest or
+`/browser-test` fails; there are merge conflicts or the PR can't merge; the deploy run fails or
+production serves the wrong version; or the diff contains something that looks like a secret.
+Never force-push, never push to `master` directly, and never skip a failing check to keep going.
 
 ## 1. Preflight
 
@@ -16,8 +22,10 @@ git status --short
 git diff --stat master...HEAD
 ```
 
-- On `master`: stop. Work must be on `feature/<name>`, `fix/<name>` or `deps/<name>`.
-- Any other prefix: ask which kind of release it is.
+- On `master` with uncommitted work: create the branch yourself — `feature/<name>` for new
+  functionality, `fix/<name>` for bug fixes and small tweaks, `deps/<name>` for dependency/security
+  only — with a short kebab-case name describing the change. On `master` with nothing to ship: stop.
+- Any other prefix: pick the kind from the change (same rule) and say which you chose.
 - Note whether the diff touches app code (`app/**/*.py`), templates (`app/templates/**`),
   routes, or static files (`app/static/**`). This decides whether `/browser-test` is required.
 
@@ -68,12 +76,14 @@ Leave out the release's `### Security` subsection if Unreleased had no security 
      && .venv/bin/flake8 $FILES
    ```
 
-3. Ask, then run `.venv/bin/pytest -q`. Every change needs tests; if the branch adds behaviour
-   without tests, say so before going on.
-4. If section 1 found app code, template, route or static changes: ask, then run
-   `/browser-test`. Continue only when it passes, or the user explicitly waives it.
+3. Run `.venv/bin/pytest -q`. Every change needs tests; if the branch adds behaviour without
+   tests, write them before going on. If pytest already passed in this session and nothing
+   changed since, don't rerun it.
+4. If section 1 found app code, template, route or static changes, run `/browser-test` and
+   continue only when it passes. Otherwise (scripts, workflows, tests, docs, skills only) skip it
+   and note "browser test not needed" in the PR.
 
-## 4. Ship (confirm each step)
+## 4. Ship (no confirmation needed)
 
 Run each step as its **own** command. Chaining commit, push and PR in one shell call gets
 blocked by the auto-mode classifier.

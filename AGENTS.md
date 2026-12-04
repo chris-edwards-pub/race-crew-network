@@ -47,8 +47,8 @@ Semantic Versioning (SemVer): `MAJOR.MINOR.PATCH`, tracked in `app/__init__.py` 
 - All work must be on a branch: `feature/<name>` for new work, `fix/<name>` for bug fixes, `deps/<name>` for security/dependency-only changes
 - Merge to `master` via PR when complete and tested
 - Commit messages: imperative mood, concise ("Add regatta CRUD routes")
-- **After tests pass**, prompt the user to ship with `/release`; **do not commit, push, open/merge a PR, tag or delete branches without confirmation at each step**
-- "Tests pass" means `pytest` **and**, when the branch changes app code, templates, routes or static files, `/browser-test` against the local Docker container. Don't offer to commit/PR until both pass (or the user explicitly waives the browser test)
+- Outside a release, don't commit, push, open/merge PRs, tag or delete branches on your own. When the user says to ship/release (or runs `/release`), do the whole release end to end **without asking at each step**: branch (if still on `master`), tests, commit, push, PR, merge, tag, cleanup, `/verify-deploy`. Stop and report only on a failure
+- "Tests pass" means `pytest` **and**, when the branch changes app code, templates, routes or static files, `/browser-test` against the local Docker container. Don't ship until both pass. Skip `/browser-test` when the branch changes none of those (scripts, workflows, tests, docs, skills)
 
 ## Testing
 - Framework: pytest, tests in `tests/`. Run: `pytest` (or `.venv/bin/pytest` outside venv)
@@ -60,7 +60,7 @@ Semantic Versioning (SemVer): `MAJOR.MINOR.PATCH`, tracked in `app/__init__.py` 
   - `logged_in_client` — test client already authenticated as admin
 - **Patterns**: use `unittest.mock.patch` for external APIs (Anthropic, requests); all fixtures are function-scoped
 - **All new features and bug fixes MUST include tests** — write and run tests for every code change before considering it complete
-- **Always ask the user before running tests** (`pytest` or `/browser-test`)
+- Run tests (`pytest`, and `/browser-test` when required) without asking
 - **Run the full test suite (`pytest`) after every change** to ensure nothing is broken
 - **Browser testing (required):** before any commit/PR that changes app code, templates, routes or static JS/CSS, run `/browser-test` against the Docker containers (`docker compose up --build`, http://localhost). It complements pytest; it doesn't replace it. `./dev.sh` is not a substitute unless the user asks
 - Local admin credentials are set via `INIT_ADMIN_EMAIL` and `INIT_ADMIN_PASSWORD` in `.env`
