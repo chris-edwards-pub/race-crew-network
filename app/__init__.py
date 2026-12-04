@@ -1,4 +1,12 @@
-from flask import Flask, flash, has_request_context, redirect, request, url_for
+from flask import (
+    Flask,
+    flash,
+    has_request_context,
+    jsonify,
+    redirect,
+    request,
+    url_for,
+)
 from flask_login import LoginManager
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
@@ -8,7 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-__version__ = "0.78.0"
+__version__ = "0.79.0"
 
 db = SQLAlchemy()
 migrate = Migrate()
@@ -66,6 +74,13 @@ def create_app(test_config=None):
     @app.context_processor
     def inject_version():
         return {"app_version": __version__}
+
+    @app.route("/version")
+    def version():
+        """Public deployed-version check used by the deploy workflow."""
+        resp = jsonify({"version": __version__})
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
 
     @app.context_processor
     def inject_profile_image():
