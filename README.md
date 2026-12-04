@@ -148,6 +148,18 @@ errors, and prints a pass/fail report. It creates and deletes a throwaway
 empty database), and never sends email or calls the AI import. It's required,
 alongside `pytest`, before any PR that changes app code, templates or routes.
 
+### Other Claude Code skills
+
+Project skills in `.claude/skills/` cover the repetitive workflows from `AGENTS.md`.
+Each asks before running tests or doing anything that pushes to GitHub:
+
+| Skill | Use it to |
+| --- | --- |
+| `/release` | Ship a `feature/`, `fix/` or `deps/` branch: version bump, `VERSIONS.md` (incl. the `## Unreleased` / `### Security` convention), lint, `pytest`, `/browser-test`, then commit → PR → merge → tag → cleanup → `/verify-deploy` |
+| `/verify-deploy` | After a tag, watch the deploy run and confirm `https://www.racecrew.net/version` and the footer show the new version |
+| `/new-migration` | Write an Alembic migration in the repo's style (next sequential revision ID) and check upgrade → downgrade → upgrade against the local Docker MySQL |
+| `/security-fix` | Resolve an open `security/vulnerability-scan` issue or Dependabot alert on a `deps/` branch, verified with `pytest` and a local Trivy scan |
+
 ### Stop
 
 ```bash
