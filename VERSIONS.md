@@ -4,6 +4,9 @@
 
 ### Security
 
+## 0.79.2
+- Fix navbar overflowing on tablets (768–1090px wide, e.g. iPad portrait and landscape): the expanded menu with the logo and admin items needed ~940–1060px, cutting off the Admin menu and avatar. The navbar now stays collapsed (hamburger menu) below 1200px
+
 ## 0.79.1
 - `/browser-test` now builds and tests the local Docker container (verifies `/version` matches the code), creates/deletes its own test crew on an empty DB, uses borderless iframes and a 768–1200px breakpoint sweep for responsive checks, and documents the `.env` `DATABASE_URL`/`MYSQL_PASSWORD` mismatch workaround
 - CLAUDE.md: `/browser-test` against Docker is required alongside `pytest` before offering to commit/PR when app code, templates, routes or static files change

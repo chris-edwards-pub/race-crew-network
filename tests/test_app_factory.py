@@ -120,3 +120,18 @@ class TestAppFactory:
         with app.app_context():
             fn = app.jinja_env.filters["regatta_days"]
             assert fn(date(2026, 7, 11), date(2026, 7, 13)) == "Sat thru Mon"
+
+
+class TestNavbarLayout:
+    def test_navbar_collapses_below_xl(self, logged_in_client):
+        """Navbar must only expand at xl: logo + admin menu overflow narrower widths."""
+        resp = logged_in_client.get("/", follow_redirects=True)
+        assert resp.status_code == 200
+        assert b"navbar-expand-xl" in resp.data
+        assert b"navbar-expand-md" not in resp.data
+
+    def test_collapsed_pill_css_matches_xl_breakpoint(self, app):
+        from pathlib import Path
+
+        css = (Path(app.static_folder) / "css" / "style.css").read_text()
+        assert "@media (max-width: 1199.98px) {\n    .nav-pill-link {" in css
