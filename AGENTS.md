@@ -52,6 +52,7 @@ Semantic Versioning (SemVer): `MAJOR.MINOR.PATCH`
 - Merge to `master` via PR when complete and tested
 - Commit messages: imperative mood, concise ("Add regatta CRUD routes")
 - **After tests pass**, prompt the user to: commit, push, create PR, merge, tag, and clean up branches — do not proceed without confirmation at each step
+  - "Tests pass" means `pytest` **and**, when the branch changes app code, templates, routes or static files, `/browser-test` against the local Docker container. Do not offer to commit/PR until both have passed (or the user explicitly waives the browser test)
 
 ## Testing
 - Framework: pytest
@@ -73,7 +74,7 @@ Semantic Versioning (SemVer): `MAJOR.MINOR.PATCH`
 - **All new features and bug fixes MUST include tests** — write and run tests for every code change before considering it complete
 - **Always ask the user before running tests** — never run `pytest` without prompting first
 - **Run the full test suite (`pytest`) after every change** to ensure nothing is broken
-- **Browser testing:** before a PR that touches templates, static JS/CSS, or routes, run `/browser-test` (`.claude/skills/browser-test/SKILL.md`) — Claude in Chrome drives the locally running app (`docker compose up` or `./dev.sh start`), checks core flows, the branch's changed pages, responsive widths, and console errors. Ask the user before running it, same as pytest. It complements pytest; it does not replace required tests
+- **Browser testing (required):** before any commit/PR that changes app code, templates, routes, or static JS/CSS, run `/browser-test` (`.claude/skills/browser-test/SKILL.md`). It builds the working tree with `docker compose up --build`, confirms `http://localhost/version` matches `__version__`, then Claude in Chrome checks core flows, the branch's changed pages, responsive widths (including the 768–1200px breakpoint sweep), and console errors. Ask the user before running it, same as pytest. It complements pytest; it does not replace required tests. `./dev.sh` is not a substitute unless the user asks
 
 ## Docker
 - Local dev: `docker compose up --build`
@@ -95,7 +96,7 @@ Semantic Versioning (SemVer): `MAJOR.MINOR.PATCH`
 
 ## Local testing
 - Testing can be done locally.  Docker and Mysql are both locally installed.
-- Testing should be done with each PR
+- Testing should be done with each PR: `pytest` plus `/browser-test` against the Docker containers (`docker compose up --build`, http://localhost)
 - Local admin credentials are set via `INIT_ADMIN_EMAIL` and `INIT_ADMIN_PASSWORD` in `.env`
 
 ## Database

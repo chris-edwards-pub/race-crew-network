@@ -137,13 +137,16 @@ One-time setup:
 2. In Claude Code run `/chrome` (or start with `claude --chrome`) to connect it
 3. In the extension, allow access to `localhost`
 
-Then start the app (`docker compose up --build` or `./dev.sh start`) and run
-`/browser-test` in Claude Code. It logs in with `INIT_ADMIN_EMAIL` /
-`INIT_ADMIN_PASSWORD` from `.env`, walks the core flows (schedule, regatta
-create/edit/delete, RSVP, crew, admin pages), focuses on pages changed on the
-current branch, checks mobile/tablet/desktop widths and console errors, and
-prints a pass/fail report. It creates and deletes a throwaway
-`BROWSER-TEST <timestamp>` regatta and never sends email or calls the AI import.
+Then run `/browser-test` in Claude Code. It builds your working tree with
+`docker compose up --build`, confirms `http://localhost/version` matches the
+code's version, logs in with `INIT_ADMIN_EMAIL` / `INIT_ADMIN_PASSWORD` from
+`.env`, walks the core flows (schedule, regatta create/edit/delete, RSVP, crew
+RSVP modal, admin pages), focuses on pages changed on the current branch, checks
+phone/tablet/desktop widths (plus a 768–1200px breakpoint sweep) and console
+errors, and prints a pass/fail report. It creates and deletes a throwaway
+`BROWSER-TEST <timestamp>` regatta (and an `@example.test` crew member on an
+empty database), and never sends email or calls the AI import. It's required,
+alongside `pytest`, before any PR that changes app code, templates or routes.
 
 ### Stop
 
