@@ -28,9 +28,18 @@ gh run list --workflow deploy.yml --branch master --commit "$SHA" \
 
 - No run yet: wait ~30s and retry a few times. A commit that only changes `VERSIONS.md`
   doesn't deploy; if that's the case, say so and stop.
-- Running/queued: `gh run watch <id> --exit-status` with `run_in_background: true` (a deploy
-  takes ~5–15 min, longer if a Lightsail deployment was already in progress). Wait for the
-  completion notification; do not poll in a loop.
+- Running/queued: wait with `run_in_background: true` (a deploy takes ~5–15 min, longer if a
+  Lightsail deployment was already in progress), then wait for the completion notification.
+  Don't use `gh run watch --exit-status`: it exits 1 on a transient GitHub API 502 even when
+  the run is fine. Use a loop that ignores API errors:
+
+  ```bash
+  for i in $(seq 1 120); do
+    S=$(gh run view <id> --json status,conclusion -q '.status+" "+.conclusion' 2>/dev/null) \
+      && case "$S" in completed*) echo "run: $S"; break;; esac
+    sleep 20
+  done
+  ```
 - Failed: show `gh run view <id> --log-failed | tail -40`, name the failing job (build, Trivy
   scan, deploy, or the `/version` check), and stop. Do not retry the run without asking.
 

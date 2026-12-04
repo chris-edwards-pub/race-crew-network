@@ -4,6 +4,11 @@
 
 ### Security
 
+## 0.80.0
+- Add Claude Code skills: `/release` (version bump, `VERSIONS.md`, checks, then commit → PR → merge → tag → cleanup → `/verify-deploy`, confirming each step), `/new-migration` (hand-written Alembic migration with the next sequential revision ID, verified upgrade → downgrade → upgrade on local Docker MySQL) and `/security-fix` (resolve a `security/vulnerability-scan` issue or Dependabot alert on a `deps/` branch, verified with `pytest` and a local Trivy scan)
+- `/verify-deploy` now waits for the deploy run with a loop that tolerates GitHub API errors (`gh run watch` exited 1 on a transient 502)
+- AGENTS.md (CLAUDE.md): procedures moved into the skills and replaced by short rules with pointers to them; dropped the out-of-date test file list and corrected the Docker section (local stack is `web` + `db`)
+
 ## 0.79.2
 - Fix navbar overflowing on tablets (768–1090px wide, e.g. iPad portrait and landscape): the expanded menu with the logo and admin items needed ~940–1060px, cutting off the Admin menu and avatar. The navbar now stays collapsed (hamburger menu) below 1200px
 
