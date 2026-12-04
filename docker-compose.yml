@@ -4,6 +4,11 @@ services:
     build: .
     image: ghcr.io/chris-edwards-pub/race-crew-network:latest
     env_file: .env
+    environment:
+      # Built from the MYSQL_* values in .env so the app always uses the same
+      # password the db container was initialised with (don't set DATABASE_URL
+      # in .env). The password must not contain @ : / (not URL-encoded here).
+      DATABASE_URL: "mysql+pymysql://${MYSQL_USER}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE}"
     ports:
       - "80:8000"
     depends_on:
