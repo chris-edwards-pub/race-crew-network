@@ -4,6 +4,10 @@
 
 ### Security
 
+## 0.79.1
+- `/browser-test` now builds and tests the local Docker container (verifies `/version` matches the code), creates/deletes its own test crew on an empty DB, uses borderless iframes and a 768–1200px breakpoint sweep for responsive checks, and documents the `.env` `DATABASE_URL`/`MYSQL_PASSWORD` mismatch workaround
+- CLAUDE.md: `/browser-test` against Docker is required alongside `pytest` before offering to commit/PR when app code, templates, routes or static files change
+
 ## 0.79.0
 - Add public `GET /version` endpoint returning `{"version": "X.Y.Z"}` (`Cache-Control: no-store`)
 - Deploy verification now polls `/version` and fails the deploy if the live version doesn't match the release (push deploys and nightly security rebuilds)
