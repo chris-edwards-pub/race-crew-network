@@ -137,8 +137,9 @@
     .navbar-logo { height: 160px; }
 }
 
-/* Mobile nav pills */
-@media (max-width: 767.98px) {
+/* Collapsed nav pills: the navbar expands only at xl (>=1200px) because the
+   logo plus the full admin menu needs ~1100px; below that it collapses */
+@media (max-width: 1199.98px) {
     .nav-pill-link {
         display: block;
         text-align: center;
