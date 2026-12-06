@@ -2,11 +2,12 @@ import json
 import logging
 
 import requests
-from flask import abort, render_template, request
+from flask import abort, current_app, render_template, request
 
 from app import csrf, db
 from app.admin.email_service import verify_unsubscribe_token
 from app.email import bp
+from app.email.sns import is_sns_url, verify_sns_message
 from app.models import User
 
 logger = logging.getLogger(__name__)
@@ -52,14 +53,23 @@ def ses_webhook():
         logger.warning("Invalid JSON in SNS webhook")
         abort(400)
 
+    # A valid signature only proves the message came from *some* SNS topic, so the
+    # topic must be pinned; without it anyone's AWS topic could send fake bounces.
+    topic_arn = current_app.config.get("SES_SNS_TOPIC_ARN")
+    if not topic_arn:
+        logger.error("SES_SNS_TOPIC_ARN is not set; rejecting SES webhook call")
+        abort(403)
+    if not isinstance(payload, dict) or not verify_sns_message(payload, topic_arn):
+        abort(403)
+
     msg_type = payload.get("Type")
 
     # Handle subscription confirmation
     if msg_type == "SubscriptionConfirmation":
         subscribe_url = payload.get("SubscribeURL")
-        if subscribe_url:
+        if is_sns_url(subscribe_url):
             try:
-                requests.get(subscribe_url, timeout=10)
+                requests.get(subscribe_url, timeout=10, allow_redirects=False)
                 logger.info("SNS subscription confirmed")
             except requests.RequestException:
                 logger.error("Failed to confirm SNS subscription")

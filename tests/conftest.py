@@ -34,6 +34,19 @@ def app():
 
 
 @pytest.fixture(autouse=True)
+def _restore_config(app):
+    """Undo app.config changes after each test.
+
+    The app is session-scoped, so a test that sets e.g. MAX_CONTENT_LENGTH would
+    otherwise leak into every later test.
+    """
+    saved = dict(app.config)
+    yield
+    app.config.clear()
+    app.config.update(saved)
+
+
+@pytest.fixture(autouse=True)
 def _clean_db(app):
     """Delete all rows after each test (no schema rebuild)."""
     yield

@@ -3,6 +3,8 @@
 import json
 from unittest.mock import patch
 
+import pytest
+
 from app.admin.email_service import generate_unsubscribe_token
 from app.models import User
 
@@ -72,10 +74,21 @@ class TestUnsubscribePost:
 
 
 class TestSesWebhook:
+    """Handler behaviour, with SNS signature verification stubbed out.
+
+    Real signature checks are covered in tests/test_security_fixes.py.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _trust_sns(self, app):
+        app.config["SES_SNS_TOPIC_ARN"] = "arn:aws:sns:us-east-1:1:test"
+        with patch("app.email.routes.verify_sns_message", return_value=True):
+            yield
+
     def test_subscription_confirmation(self, app, db, client):
         payload = {
             "Type": "SubscriptionConfirmation",
-            "SubscribeURL": "https://sns.example.com/confirm?token=abc",
+            "SubscribeURL": "https://sns.us-east-1.amazonaws.com/?Action=ConfirmSubscription&Token=abc",
         }
         with patch("app.email.routes.requests.get") as mock_get:
             resp = client.post(
@@ -84,7 +97,9 @@ class TestSesWebhook:
                 content_type="application/json",
             )
         assert resp.status_code == 200
-        mock_get.assert_called_once_with(payload["SubscribeURL"], timeout=10)
+        mock_get.assert_called_once_with(
+            payload["SubscribeURL"], timeout=10, allow_redirects=False
+        )
 
     def test_hard_bounce_opts_out_user(self, app, db, client):
         user = User(

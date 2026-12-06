@@ -51,6 +51,18 @@ def can_set_crew_rsvp(user, regatta, crew_user) -> bool:
     return False
 
 
+def can_view_regatta(user, regatta) -> bool:
+    """True if user may see this regatta and its documents.
+
+    Allowed for: anyone who can RSVP (admin, owner, owner's crew), or anyone at all when
+    the owner's public schedule page exists and is published (the regatta is public there).
+    """
+    if can_rsvp_to_regatta(user, regatta):
+        return True
+    creator = regatta.creator
+    return bool(creator and creator.schedule_slug and creator.schedule_published)
+
+
 def can_rsvp_to_regatta(user, regatta) -> bool:
     """True if user can RSVP to this regatta.
 

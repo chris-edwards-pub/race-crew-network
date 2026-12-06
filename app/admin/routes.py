@@ -1,11 +1,9 @@
 import hashlib
-import ipaddress
 import json
 import logging
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
-from socket import getaddrinfo
 from urllib.parse import quote_plus, urljoin, urlparse
 
 import requests
@@ -26,6 +24,7 @@ from app.admin.email_stats import (get_app_email_stats, get_ses_cost,
                                    get_ses_quota, get_ses_statistics)
 from app.admin.file_utils import extract_text_from_file
 from app.models import Document, ImportCache, Regatta, SiteSetting, TaskResult
+from app.security import fetch_public_url, is_http_url, is_private_host
 
 logger = logging.getLogger(__name__)
 
@@ -162,17 +161,8 @@ def _upsert_site_setting(key: str, value: str) -> None:
     db.session.commit()
 
 
-def _is_private_ip(hostname: str) -> bool:
-    """Check if a hostname resolves to a private/loopback IP (SSRF guard)."""
-    try:
-        results = getaddrinfo(hostname, None)
-        for _, _, _, _, sockaddr in results:
-            ip = ipaddress.ip_address(sockaddr[0])
-            if ip.is_private or ip.is_loopback or ip.is_reserved:
-                return True
-    except Exception:
-        return True
-    return False
+# Kept under the old name for existing callers/tests
+_is_private_ip = is_private_host
 
 
 CLUBSPOT_PARSE_APP_ID = "myclubspot2017"
@@ -271,15 +261,8 @@ def _extract_data_attributes(soup: BeautifulSoup) -> str:
 
 def _fetch_url_content(url: str) -> str:
     """Fetch a URL and return plain text content."""
-    parsed = urlparse(url)
-    if not parsed.scheme or not parsed.hostname:
-        raise ValueError("Invalid URL.")
-    if parsed.scheme not in ("http", "https"):
-        raise ValueError("Only HTTP and HTTPS URLs are supported.")
-    if _is_private_ip(parsed.hostname):
-        raise ValueError("URLs pointing to private networks are not allowed.")
-
-    resp = requests.get(url, timeout=15, headers={"User-Agent": "RaceCrewNetwork/1.0"})
+    # Validates the URL and every redirect hop against the SSRF guard
+    resp = fetch_public_url(url, timeout=15, headers={"User-Agent": "RaceCrewNetwork/1.0"})
     resp.raise_for_status()
 
     content_type = resp.headers.get("Content-Type", "")
@@ -1317,6 +1300,8 @@ def import_schedule_confirm():
         location = request.form.get(f"location_{idx}", "").strip()
         city_state = request.form.get(f"city_state_{idx}", "").strip()
         location_url = request.form.get(f"location_url_{idx}", "").strip()
+        if not is_http_url(location_url):
+            location_url = ""
         start_date_str = request.form.get(f"start_date_{idx}", "").strip()
         end_date_str = request.form.get(f"end_date_{idx}", "").strip()
         notes = request.form.get(f"notes_{idx}", "").strip()
@@ -1381,7 +1366,7 @@ def import_schedule_confirm():
                     continue
                 doc_type = request.form.get(f"doc_type_{idx}_{d_idx}", "").strip()
                 doc_url = request.form.get(f"doc_url_{idx}_{d_idx}", "").strip()
-                if doc_type and doc_url:
+                if doc_type and is_http_url(doc_url):
                     doc = Document(
                         regatta_id=regatta.id,
                         doc_type=doc_type,
@@ -1841,7 +1826,7 @@ def attach_documents_for_regatta(regatta_id: int):
             continue
         doc_type = request.form.get(f"doc_type_{i}", "").strip()
         doc_url = request.form.get(f"doc_url_{i}", "").strip()
-        if doc_type and doc_url:
+        if doc_type and is_http_url(doc_url):
             existing = existing_by_url.get(doc_url)
             if existing:
                 existing.doc_type = doc_type

@@ -4,6 +4,13 @@
 
 ### Security
 
+## 0.81.4
+- Security: the SES bounce/complaint webhook (`/webhooks/ses`) now verifies the AWS SNS signature and only accepts the topic in the new required `SES_SNS_TOPIC_ARN` setting; subscription confirmations are only followed to SNS hosts. Previously anyone could POST fake bounces and opt users out of email
+- Security: regatta document downloads now check the viewer can see the regatta, so documents of other people's private regattas can no longer be fetched by ID
+- Security: document and location links must be `http(s)` — `javascript:` and other schemes are rejected on save and import and never rendered as links (pages, admin import screens, iCal feed), and external links open with `rel="noopener noreferrer"`
+- Security: admin URL imports re-check every redirect hop against the private-network guard, so a public URL can no longer redirect the server to an internal address
+- README: how to find the SNS topic ARN and how the SES → SNS → webhook wiring is set up
+
 ## 0.81.3
 - Security: the login page's `?next=` parameter now only redirects to a path on this site. Absolute URLs (`https://…`), scheme-relative `//host`, backslash forms and control characters are ignored and the user lands on `/`, closing an open redirect a phishing link could use right after a real login
 - Fix login not returning you to the page you were trying to open: the login form dropped `?next=`, so after a logged-out visit to e.g. `/profile` you always landed on `/`. The form now keeps it

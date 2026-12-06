@@ -8,6 +8,7 @@ from icalendar import Alarm, Calendar, Event
 from app import db
 from app.calendar import bp
 from app.models import RSVP, Regatta, User
+from app.security import is_http_url
 
 
 @bp.route("/calendar/subscribe")
@@ -62,7 +63,7 @@ def ical_feed(token: str):
         event.add("dtend", end)
         event.add("location", regatta.full_location)
 
-        if regatta.location_url:
+        if is_http_url(regatta.location_url):
             event.add("url", regatta.location_url)
 
         # Build description with crew RSVP status

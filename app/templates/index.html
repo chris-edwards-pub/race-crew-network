@@ -137,7 +137,7 @@
                 </td>
                 <td>
                     {% if regatta.location_url %}
-                    <a href="{{ regatta.location_url }}" target="_blank" class="location-link">{{ regatta.location }}</a>
+                    <a href="{{ regatta.location_url|http_url }}" target="_blank" rel="noopener noreferrer" class="location-link">{{ regatta.location }}</a>
                     {% else %}
                     {{ regatta.location }}
                     {% endif %}
@@ -147,7 +147,7 @@
                 </td>
                 <td class="text-nowrap">
                     {% for doc in regatta.documents|sort(attribute='doc_type') %}
-                    <a href="{% if doc.url %}{{ doc.url }}{% else %}{{ url_for('regattas.download_doc', doc_id=doc.id) }}{% endif %}" class="badge bg-info text-decoration-none doc-link" target="_blank">{{ doc.doc_type }}</a>
+                    <a href="{% if doc.url %}{{ doc.url|http_url }}{% else %}{{ url_for('regattas.download_doc', doc_id=doc.id) }}{% endif %}" class="badge bg-info text-decoration-none doc-link" target="_blank" rel="noopener noreferrer">{{ doc.doc_type }}</a>
                     {% endfor %}
                 </td>
                 <td>
@@ -245,7 +245,7 @@
                 {% if regatta.location %}
                 &middot;
                 {% if regatta.location_url %}
-                <a href="{{ regatta.location_url }}" target="_blank" class="location-link">{{ regatta.location }}</a>
+                <a href="{{ regatta.location_url|http_url }}" target="_blank" rel="noopener noreferrer" class="location-link">{{ regatta.location }}</a>
                 {% else %}
                 {{ regatta.location }}
                 {% endif %}
@@ -257,7 +257,7 @@
             {% endif %}
             <div class="mt-1">
                 {% for doc in regatta.documents|sort(attribute='doc_type') %}
-                <a href="{% if doc.url %}{{ doc.url }}{% else %}{{ url_for('regattas.download_doc', doc_id=doc.id) }}{% endif %}" class="badge bg-info text-decoration-none doc-link" target="_blank">{{ doc.doc_type }}</a>
+                <a href="{% if doc.url %}{{ doc.url|http_url }}{% else %}{{ url_for('regattas.download_doc', doc_id=doc.id) }}{% endif %}" class="badge bg-info text-decoration-none doc-link" target="_blank" rel="noopener noreferrer">{{ doc.doc_type }}</a>
                 {% endfor %}
                 {% set is_own_regatta_m = current_user.id == regatta.created_by %}
                 {% for rsvp in regatta.rsvps|sort_rsvps %}
