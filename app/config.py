@@ -3,6 +3,8 @@ import os
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-me")
+    # Required for the SES bounce/complaint webhook: the only SNS topic it accepts
+    SES_SNS_TOPIC_ARN = os.environ.get("SES_SNS_TOPIC_ARN", "")
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL",
         "mysql+pymysql://racecrew:racecrew@localhost:3306/racecrew",

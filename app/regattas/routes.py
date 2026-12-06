@@ -15,8 +15,9 @@ from app.notifications.service import (get_eligible_crew, notify_crew,
                                        notify_crew_rsvp_changed,
                                        notify_rsvp_to_skipper)
 from app.permissions import (can_manage_regatta, can_rsvp_to_regatta,
-                             can_set_crew_rsvp)
+                             can_set_crew_rsvp, can_view_regatta)
 from app.regattas import bp
+from app.security import is_http_url
 
 logger = logging.getLogger(__name__)
 
@@ -490,11 +491,16 @@ def crew_rsvp(regatta_id: int):
 @login_required
 def download_doc(doc_id: int):
     doc = db.session.get(Document, doc_id)
-    if not doc:
+    regatta = db.session.get(Regatta, doc.regatta_id) if doc else None
+    if not doc or not regatta or not can_view_regatta(current_user, regatta):
+        # Same response whether the doc is missing or not visible, so IDs can't be probed
         flash("Document not found.", "error")
         return redirect(url_for("regattas.index"))
 
     if doc.url:
+        if not is_http_url(doc.url):
+            flash("Document link is invalid.", "error")
+            return redirect(url_for("regattas.index"))
         return redirect(doc.url)
 
     return redirect(storage.get_file_url(doc.stored_filename))
@@ -516,7 +522,9 @@ def upload_doc(regatta_id: int):
     doc_url = request.form.get("doc_url", "").strip()
     file = request.files.get("file")
 
-    if doc_url:
+    if doc_url and not is_http_url(doc_url):
+        flash("Document links must start with http:// or https://.", "error")
+    elif doc_url:
         # URL-based document
         doc = Document(
             regatta_id=regatta_id,
@@ -559,7 +567,7 @@ def delete_doc(doc_id: int):
         return redirect(url_for("regattas.index"))
 
     regatta = db.session.get(Regatta, doc.regatta_id)
-    if regatta and not can_manage_regatta(current_user, regatta):
+    if not regatta or not can_manage_regatta(current_user, regatta):
         flash("Access denied.", "error")
         return redirect(url_for("regattas.index"))
 
@@ -581,6 +589,8 @@ def _save_regatta(regatta: Regatta | None):
     location = request.form.get("location", "").strip()
     city_state = request.form.get("city_state", "").strip()
     location_url = request.form.get("location_url", "").strip()
+    if not is_http_url(location_url):
+        location_url = ""  # drop javascript:/data: etc.; falls back to a Maps link
     start_date_str = request.form.get("start_date", "")
     end_date_str = request.form.get("end_date", "")
     notes = request.form.get("notes", "").strip()

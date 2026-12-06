@@ -16,7 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-__version__ = "0.81.3"
+__version__ = "0.81.4"
 
 db = SQLAlchemy()
 migrate = Migrate()
@@ -144,6 +144,13 @@ def create_app(test_config=None):
                     return {"nav_crew_skipper": s}
 
         return {"nav_crew_skipper": None}
+
+    @app.template_filter("http_url")
+    def http_url_filter(url):
+        """Return url if it is http(s), else "#" — keeps javascript:/data: links out of hrefs."""
+        from app.security import is_http_url
+
+        return url if is_http_url(url) else "#"
 
     @app.template_filter("avatar_svg")
     def avatar_svg_filter(user, size=20):

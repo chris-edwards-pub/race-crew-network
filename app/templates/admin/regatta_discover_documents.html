@@ -26,7 +26,7 @@
                         <label class="form-check-label">
                             <span class="badge bg-info text-dark me-1">{{ doc.doc_type }}</span>
                             {{ doc.label }}
-                            — <a href="{{ doc.url }}" target="_blank" rel="noopener">{{ doc.url|truncate(60) }}</a>
+                            — <a href="{{ doc.url|http_url }}" target="_blank" rel="noopener">{{ doc.url|truncate(60) }}</a>
                         </label>
                         {% if is_dup %}
                         <small class="d-block mt-1" style="color: #856404;">

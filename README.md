@@ -404,6 +404,49 @@ Commits that only change `VERSIONS.md` don't trigger a deploy.
 The container service handles HTTPS termination, health checks, and rolling
 deployments automatically. No SSH, nginx, or certbot required.
 
+### SES bounce and complaint webhook
+
+`POST /webhooks/ses` receives SES bounce and complaint notifications from an SNS
+topic and opts the affected address out of email. Every request must carry a valid
+AWS SNS signature (the signing certificate must come from
+`https://sns.<region>.amazonaws.com`) **and** come from the topic in
+`SES_SNS_TOPIC_ARN`; anything else gets `403`. Subscription confirmations are only
+followed to SNS hosts.
+
+`SES_SNS_TOPIC_ARN` is required: without it every webhook call is rejected (and
+logged as an error), because a signature alone only proves the message came from
+*some* SNS topic. Production reads it from the `SES_SNS_TOPIC_ARN` GitHub variable:
+
+```bash
+gh variable set SES_SNS_TOPIC_ARN --body "arn:aws:sns:us-east-1:<account-id>:<topic-name>"
+```
+
+**Finding the ARN.** Ask SES which topic it sends the domain's bounces to, then check
+that topic is subscribed to the webhook:
+
+```bash
+aws ses get-identity-notification-attributes --identities racecrew.net \
+  --query 'NotificationAttributes."racecrew.net".BounceTopic' --output text
+aws sns list-subscriptions-by-topic --topic-arn <arn> \
+  --query 'Subscriptions[].[Protocol,Endpoint]' --output text
+```
+
+**Setting up the AWS side** (only needed if the wiring is ever lost or rebuilt):
+
+1. Create an SNS topic (e.g. `ses-bounce-complaint`) in the SES region:
+   `aws sns create-topic --name ses-bounce-complaint`
+2. Point SES bounce and complaint notifications for the domain at it:
+   ```bash
+   aws ses set-identity-notification-topic --identity racecrew.net \
+     --notification-type Bounce --sns-topic <arn>
+   aws ses set-identity-notification-topic --identity racecrew.net \
+     --notification-type Complaint --sns-topic <arn>
+   ```
+3. Set the `SES_SNS_TOPIC_ARN` variable (above) and deploy, **then** subscribe the
+   webhook. The app confirms the subscription itself, but only once it accepts the topic:
+   `aws sns subscribe --topic-arn <arn> --protocol https
+   --notification-endpoint https://www.racecrew.net/webhooks/ses`
+
 ### Nightly security scan
 
 `vulnerability-scan.yml` runs every night at 06:00 UTC and fixes what it can
