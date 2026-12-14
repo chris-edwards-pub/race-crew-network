@@ -384,6 +384,21 @@ aws lightsail get-container-log \
 After initial setup, edit files in `terraform/` and push to `master`. The Terraform
 workflow runs plan and apply automatically.
 
+`terraform.yml` runs with least privilege:
+- **Token:** `GITHUB_TOKEN` is read-only (`permissions: contents: read`).
+- **Run queues:** PR plans queue per PR, and master runs (plan and apply) queue
+  separately, so a PR run can never cancel a pending master apply. The S3 state lock
+  keeps overlapping runs off the state at the same time.
+- **Pull requests:** a PR that touches `terraform/` gets a **plan** only, and only
+  when it comes from a branch in this repo. Fork PRs are skipped, because their code
+  must never run with our AWS keys: Terraform can execute code during `plan`.
+- **Secrets:** the AWS keys and `MYSQL_PASSWORD` go only to the init, plan and apply
+  steps, never to the job as a whole or to third-party actions.
+- **Apply:** happens only on `master` (push or manual run).
+
+Anyone with write access can run their branch's Terraform with these secrets, so only
+grant write access to people trusted with production.
+
 To make changes locally:
 
 ```bash

@@ -9,16 +9,26 @@ on:
 
   workflow_dispatch:
 
-env:
-  TF_VAR_domain_name: ${{ vars.DOMAIN_NAME }}
-  TF_VAR_route53_zone_id: ${{ vars.ROUTE53_ZONE_ID }}
-  TF_VAR_db_password: ${{ secrets.MYSQL_PASSWORD }}
-  TF_VAR_db_username: ${{ vars.MYSQL_USER }}
-  TF_VAR_db_name: ${{ vars.MYSQL_DATABASE }}
+# Least privilege for GITHUB_TOKEN: the workflow only reads the repo
+permissions:
+  contents: read
+
+# PR plans queue per PR; master runs (plan + apply) get their own queue, so a PR
+# run can never replace a pending master apply. A newer master run supersedes an
+# older pending one safely (it applies the whole config). The S3 lock file, with
+# -lock-timeout, keeps overlapping PR and master runs from clashing on the state.
+concurrency:
+  group: terraform-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'master' }}
+  cancel-in-progress: false
 
 jobs:
   terraform:
     name: Terraform
+    # Fork PRs get no secrets, and their code must never run with ours: plan only
+    # runs for branches in this repository (people with write access)
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
@@ -26,13 +36,20 @@ jobs:
       run:
         working-directory: terraform
 
+    # Not secret; the credentials and DB password are given only to the steps
+    # that talk to AWS (init/plan/apply), never to the job or third-party actions
     env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      TF_IN_AUTOMATION: "true"
+      TF_VAR_domain_name: ${{ vars.DOMAIN_NAME }}
+      TF_VAR_route53_zone_id: ${{ vars.ROUTE53_ZONE_ID }}
+      TF_VAR_db_username: ${{ vars.MYSQL_USER }}
+      TF_VAR_db_name: ${{ vars.MYSQL_DATABASE }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v4
@@ -40,18 +57,29 @@ jobs:
           # >= 1.10 for S3 lock files (use_lockfile); keep in step with local
           terraform_version: "1.17.3"
 
-      - name: Terraform Init
-        run: terraform init
-
       - name: Terraform Format Check
         run: terraform fmt -check
+
+      - name: Terraform Init
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: terraform init -input=false
 
       - name: Terraform Validate
         run: terraform validate
 
       - name: Terraform Plan
-        run: terraform plan -out=tfplan
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          TF_VAR_db_password: ${{ secrets.MYSQL_PASSWORD }}
+        run: terraform plan -input=false -lock-timeout=5m -out=tfplan
 
       - name: Terraform Apply
         if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-        run: terraform apply -auto-approve tfplan
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        # The saved plan already carries the variables, so no DB password here
+        run: terraform apply -input=false -lock-timeout=5m -auto-approve tfplan
