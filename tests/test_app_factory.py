@@ -9,7 +9,7 @@ from app.models import SiteSetting, User
 
 class TestAppFactory:
     def test_create_app_returns_flask_app(self):
-        app = create_app()
+        app = create_app(test_config={"SECRET_KEY": "test-secret-key-for-factory"})
         assert app is not None
         assert app.name == "app"
 
@@ -60,6 +60,8 @@ class TestAppFactory:
                 "WTF_CSRF_ENABLED": False,
                 "SERVER_NAME": "prod.example",
                 "ANTHROPIC_API_KEY": "test-key",
+                # Production mode needs a real key (create_app refuses placeholders)
+                "SECRET_KEY": "test-secret-key-for-production-mode",
             }
         )
 

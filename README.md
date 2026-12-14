@@ -72,7 +72,9 @@ cd race-crew-network
 cp .env.example .env
 ```
 
-Edit `.env` and set `SECRET_KEY`, `INIT_ADMIN_EMAIL`, `INIT_ADMIN_PASSWORD`, and
+Edit `.env` and set `SECRET_KEY` (required: the app refuses to start with an
+empty key or the `.env.example` placeholder; generate one with
+`python3 -c 'import secrets; print(secrets.token_hex(32))'`), `INIT_ADMIN_EMAIL`, `INIT_ADMIN_PASSWORD`, and
 optionally `ANTHROPIC_API_KEY` for the AI schedule import feature. Leave
 `BUCKET_NAME` empty to use local filesystem storage for uploads (files are saved
 to the `uploads/` directory); set it to an S3 bucket name for production.
@@ -80,6 +82,10 @@ Don't set `DATABASE_URL` in `.env`: `docker-compose.yml` builds it from
 `MYSQL_USER`, `MYSQL_PASSWORD` and `MYSQL_DATABASE`, so the app always uses
 the password the MySQL container was created with (`./dev.sh` sets its own).
 Keep `MYSQL_PASSWORD` free of `@`, `:` and `/`.
+
+Session cookies are `Secure` (HTTPS-only), `HttpOnly` and `SameSite=Lax` by default.
+Local development runs over plain http, so `docker-compose.yml` and `./dev.sh` set
+`SESSION_COOKIE_SECURE=false`; production leaves it unset.
 
 ```bash
 ./dev.sh start
