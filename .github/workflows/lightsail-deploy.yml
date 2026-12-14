@@ -37,8 +37,9 @@ jobs:
           aws-region: us-east-1
 
       - name: Wait for any in-progress Lightsail deployment
+        env:
+          SERVICE: ${{ vars.CONTAINER_SERVICE_NAME }}
         run: |
-          SERVICE="${{ vars.CONTAINER_SERVICE_NAME }}"
           for i in $(seq 1 60); do
             STATE=$(aws lightsail get-container-service-deployments \
               --service-name "$SERVICE" \
@@ -51,31 +52,68 @@ jobs:
             sleep 15
           done
 
+      # Secrets reach the script only as environment variables, and jq builds the
+      # JSON, so a quote, backslash or $ in a secret can't break the shell or the
+      # JSON (they used to be pasted into the script text). The MySQL user and
+      # password are URL-encoded for DATABASE_URL. The jq program below is also
+      # run by tests/test_lightsail_deploy_workflow.py.
       - name: Deploy to Lightsail Container Service
+        env:
+          SERVICE: ${{ vars.CONTAINER_SERVICE_NAME }}
+          IMAGE: ${{ inputs.image }}
+          MYSQL_USER: ${{ vars.MYSQL_USER }}
+          MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
+          DB_ENDPOINT: ${{ vars.DB_ENDPOINT }}
+          MYSQL_DATABASE: ${{ vars.MYSQL_DATABASE }}
+          APP_SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          BUCKET_NAME: ${{ vars.BUCKET_NAME }}
+          BUCKET_ACCESS_KEY_ID: ${{ secrets.BUCKET_ACCESS_KEY_ID }}
+          BUCKET_SECRET_ACCESS_KEY: ${{ secrets.BUCKET_SECRET_ACCESS_KEY }}
+          INIT_ADMIN_EMAIL: ${{ secrets.INIT_ADMIN_EMAIL }}
+          INIT_ADMIN_PASSWORD: ${{ secrets.INIT_ADMIN_PASSWORD }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SES_ACCESS_KEY_ID: ${{ secrets.SES_ACCESS_KEY_ID }}
+          SES_SECRET_ACCESS_KEY: ${{ secrets.SES_SECRET_ACCESS_KEY }}
+          SES_SNS_TOPIC_ARN: ${{ vars.SES_SNS_TOPIC_ARN }}
         run: |
-          aws lightsail create-container-service-deployment \
-            --service-name ${{ vars.CONTAINER_SERVICE_NAME }} \
-            --containers '{
-              "web": {
-                "image": "${{ inputs.image }}",
-                "ports": {"8000": "HTTP"},
-                "environment": {
-                  "DATABASE_URL": "mysql+pymysql://${{ vars.MYSQL_USER }}:${{ secrets.MYSQL_PASSWORD }}@${{ vars.DB_ENDPOINT }}/${{ vars.MYSQL_DATABASE }}",
-                  "SECRET_KEY": "${{ secrets.SECRET_KEY }}",
-                  "UPLOAD_FOLDER": "/app/uploads",
-                  "BUCKET_NAME": "${{ vars.BUCKET_NAME }}",
-                  "AWS_ACCESS_KEY_ID": "${{ secrets.BUCKET_ACCESS_KEY_ID }}",
-                  "AWS_SECRET_ACCESS_KEY": "${{ secrets.BUCKET_SECRET_ACCESS_KEY }}",
-                  "AWS_REGION": "us-east-1",
-                  "INIT_ADMIN_EMAIL": "${{ secrets.INIT_ADMIN_EMAIL }}",
-                  "INIT_ADMIN_PASSWORD": "${{ secrets.INIT_ADMIN_PASSWORD }}",
-                  "ANTHROPIC_API_KEY": "${{ secrets.ANTHROPIC_API_KEY }}",
-                  "SES_ACCESS_KEY_ID": "${{ secrets.SES_ACCESS_KEY_ID }}",
-                  "SES_SECRET_ACCESS_KEY": "${{ secrets.SES_SECRET_ACCESS_KEY }}",
-                  "SES_SNS_TOPIC_ARN": "${{ vars.SES_SNS_TOPIC_ARN }}"
+          umask 077
+          # GitHub masks secrets only in their raw form; mask the URL-encoded
+          # password too, in case anything echoes DATABASE_URL
+          if [ -n "$MYSQL_PASSWORD" ]; then
+            echo "::add-mask::$(jq -rn 'env.MYSQL_PASSWORD | @uri')"
+          fi
+          CONTAINERS="$RUNNER_TEMP/containers.json"
+          trap 'rm -f "$CONTAINERS"' EXIT
+          jq -n '
+            def e(name): env[name] // "";
+            {
+              web: {
+                image: e("IMAGE"),
+                ports: {"8000": "HTTP"},
+                environment: {
+                  DATABASE_URL: ("mysql+pymysql://" + (e("MYSQL_USER") | @uri) + ":"
+                    + (e("MYSQL_PASSWORD") | @uri) + "@" + e("DB_ENDPOINT") + "/"
+                    + e("MYSQL_DATABASE")),
+                  SECRET_KEY: e("APP_SECRET_KEY"),
+                  UPLOAD_FOLDER: "/app/uploads",
+                  BUCKET_NAME: e("BUCKET_NAME"),
+                  AWS_ACCESS_KEY_ID: e("BUCKET_ACCESS_KEY_ID"),
+                  AWS_SECRET_ACCESS_KEY: e("BUCKET_SECRET_ACCESS_KEY"),
+                  AWS_REGION: "us-east-1",
+                  INIT_ADMIN_EMAIL: e("INIT_ADMIN_EMAIL"),
+                  INIT_ADMIN_PASSWORD: e("INIT_ADMIN_PASSWORD"),
+                  ANTHROPIC_API_KEY: e("ANTHROPIC_API_KEY"),
+                  SES_ACCESS_KEY_ID: e("SES_ACCESS_KEY_ID"),
+                  SES_SECRET_ACCESS_KEY: e("SES_SECRET_ACCESS_KEY"),
+                  SES_SNS_TOPIC_ARN: e("SES_SNS_TOPIC_ARN")
                 }
               }
-            }' \
+            }' > "$CONTAINERS"
+          # The response echoes every container environment variable, so don't
+          # print it (errors still go to stderr); the next step polls the state
+          aws lightsail create-container-service-deployment \
+            --service-name "$SERVICE" \
+            --containers "file://$CONTAINERS" \
             --public-endpoint '{
               "containerName": "web",
               "containerPort": 8000,
@@ -85,7 +123,7 @@ jobs:
                 "intervalSeconds": 30,
                 "timeoutSeconds": 5
               }
-            }'
+            }' > /dev/null
 
       - name: Verify deployment is live
         env:
