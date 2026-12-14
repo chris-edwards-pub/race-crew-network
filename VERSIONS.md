@@ -4,6 +4,11 @@
 
 ### Security
 
+## 0.81.6
+- Security: the Docker image now runs as an unprivileged `app` user (uid 10001) instead of root. The app code is root-owned and read-only to it, and only `/app/uploads` is writable. An old local `uploads` volume needs a one-time `chown`; the command is in the README
+- Local `uploads/`, `.dev.log`, `.flask.pid` and `.pytest_cache` are no longer copied into locally built images
+- Fix the nightly scan's in-image test run: tests that need `scripts/` or the `Dockerfile` skip themselves when those files aren't in the image
+
 ## 0.81.5
 - Security: the app no longer falls back to a hard-coded `SECRET_KEY`. It refuses to start when the key is empty or a known placeholder, since a known key lets anyone forge a login cookie. Tests and debug mode get a random key instead
 - Security: session and remember-me cookies are now `Secure` (HTTPS-only), `HttpOnly` and `SameSite=Lax`. Local Docker and `./dev.sh` set `SESSION_COOKIE_SECURE=false` because they run over plain http

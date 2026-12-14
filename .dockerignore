@@ -13,3 +13,8 @@ scripts
 *.md
 TODO.md
 iam-policy.json
+# Local uploads must never be baked into the image
+uploads
+.dev.log
+.flask.pid
+.pytest_cache

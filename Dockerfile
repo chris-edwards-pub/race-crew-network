@@ -17,9 +17,24 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
+# Run as an unprivileged user: a code-execution bug then can't write the app's code,
+# install packages or touch anything outside /app/uploads.
+RUN groupadd --system --gid 10001 app \
+    && useradd --system --uid 10001 --gid app --home-dir /home/app --create-home \
+       --shell /usr/sbin/nologin app
+
 COPY . .
 
-RUN mkdir -p /app/uploads
+# Code stays root-owned and read-only to the app user. The build context can carry
+# owner-only modes (e.g. 700 from a synced folder), so normalise them; only
+# uploads/ is writable.
+RUN chmod -R a+rX,go-w /app \
+    && chmod 755 /app/entrypoint.sh \
+    && mkdir -p /app/uploads \
+    && chown app:app /app/uploads \
+    && chmod 750 /app/uploads
+
+USER app
 
 EXPOSE 8000
 
