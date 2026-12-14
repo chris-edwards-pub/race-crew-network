@@ -4,6 +4,10 @@
 
 ### Security
 
+## 0.81.10
+- Security: the Terraform workflow runs with least privilege. `GITHUB_TOKEN` is read-only, PRs from forks never run Terraform (it can execute code during `plan`), and the AWS keys and DB password reach only the init/plan/apply steps rather than the whole job or the setup action. Checkout no longer keeps the token on disk, and `-input=false` and a 5-minute lock wait are set
+- PR plans and master plan/apply runs now queue separately, so a PR run can't cancel a pending master apply
+
 ## 0.81.9
 - Security: Terraform state, which holds the database password and bucket keys, is now locked during runs (`use_lockfile`, an S3 lock file) so two applies can't corrupt it, and the backend sets `encrypt = true`. The state bucket now also refuses plain-HTTP access (bucket policy, applied directly). It was already private, versioned and encrypted. Terraform 1.10+ is required; CI pins 1.17.3. Run `terraform init -reconfigure` once locally
 
