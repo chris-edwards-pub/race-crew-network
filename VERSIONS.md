@@ -4,6 +4,9 @@
 
 ### Security
 
+## 0.81.8
+- Run the Docker image as root again. With the non-root `app` user (v0.81.6), Lightsail deployments failed the health check with "Took too long" (v0.81.6 and v0.81.7, no app errors), so production stayed on v0.81.5. The `app` user, read-only code and `.dockerignore` changes are kept; only the `USER` switch is off until the Lightsail problem is understood. This deploy also ships v0.81.6's other changes and v0.81.7's safer deploy secrets
+
 ## 0.81.7
 - Security: the Lightsail deploy no longer pastes secrets into the script. They arrive as step environment variables and `jq` builds the container JSON, so a quote, backslash or `$` in a secret can't run a command or break the config. The JSON file is owner-only and deleted after the step
 - Security: the deploy no longer prints the `create-container-service-deployment` response, which echoed every container environment variable into the Actions log. The URL-encoded MySQL password is masked too

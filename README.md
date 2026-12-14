@@ -121,15 +121,9 @@ This starts 2 containers:
 
 The app automatically runs database migrations on startup.
 
-The container runs as an unprivileged `app` user (uid 10001): the code is read-only
-to it and only `/app/uploads` is writable. Local `uploads/` is excluded from the image.
-An `uploads` volume created by an older (root) image keeps root-owned files; fix it
-once with:
-
-```bash
-docker compose run --rm --no-deps --user root --entrypoint sh web \
-  -c 'chown -R 10001:10001 /app/uploads'
-```
+Local `uploads/` is excluded from the image. The image defines an unprivileged `app`
+user (uid 10001) but still runs as root: Lightsail failed the health check for the
+non-root image (v0.81.6, v0.81.7), so the `USER` switch is off until that's solved.
 
 ```bash
 docker compose exec web flask create-admin

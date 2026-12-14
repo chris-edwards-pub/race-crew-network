@@ -17,8 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
-# Run as an unprivileged user: a code-execution bug then can't write the app's code,
-# install packages or touch anything outside /app/uploads.
+# Unprivileged user for running the app (not active yet: see the USER note below).
 RUN groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --home-dir /home/app --create-home \
        --shell /usr/sbin/nologin app
@@ -34,7 +33,10 @@ RUN chmod -R a+rX,go-w /app \
     && chown app:app /app/uploads \
     && chmod 750 /app/uploads
 
-USER app
+# TODO: switch to `USER app` once Lightsail accepts the non-root image. v0.81.6 and
+# v0.81.7 ran as app and both deploys failed Lightsail's health check ("Took too
+# long") with no app errors, so the image runs as root again for now. The user,
+# permissions and uploads ownership above are kept so re-enabling is one line.
 
 EXPOSE 8000
 
