@@ -4,6 +4,9 @@
 
 ### Security
 
+## 0.81.9
+- Security: Terraform state, which holds the database password and bucket keys, is now locked during runs (`use_lockfile`, an S3 lock file) so two applies can't corrupt it, and the backend sets `encrypt = true`. The state bucket now also refuses plain-HTTP access (bucket policy, applied directly). It was already private, versioned and encrypted. Terraform 1.10+ is required; CI pins 1.17.3. Run `terraform init -reconfigure` once locally
+
 ## 0.81.8
 - Run the Docker image as root again. With the non-root `app` user (v0.81.6), Lightsail deployments failed the health check with "Took too long" (v0.81.6 and v0.81.7, no app errors), so production stayed on v0.81.5. The `app` user, read-only code and `.dockerignore` changes are kept; only the `USER` switch is off until the Lightsail problem is understood. This deploy also ships v0.81.6's other changes and v0.81.7's safer deploy secrets
 
