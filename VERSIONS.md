@@ -4,6 +4,10 @@
 
 ### Security
 
+## 0.81.5
+- Security: the app no longer falls back to a hard-coded `SECRET_KEY`. It refuses to start when the key is empty or a known placeholder, since a known key lets anyone forge a login cookie. Tests and debug mode get a random key instead
+- Security: session and remember-me cookies are now `Secure` (HTTPS-only), `HttpOnly` and `SameSite=Lax`. Local Docker and `./dev.sh` set `SESSION_COOKIE_SECURE=false` because they run over plain http
+
 ## 0.81.4
 - Security: the SES bounce/complaint webhook (`/webhooks/ses`) now verifies the AWS SNS signature and only accepts the topic in the new required `SES_SNS_TOPIC_ARN` setting; subscription confirmations are only followed to SNS hosts. Previously anyone could POST fake bounces and opt users out of email
 - Security: regatta document downloads now check the viewer can see the regatta, so documents of other people's private regattas can no longer be fetched by ID

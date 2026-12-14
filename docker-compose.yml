@@ -9,6 +9,8 @@ services:
       # password the db container was initialised with (don't set DATABASE_URL
       # in .env). The password must not contain @ : / (not URL-encoded here).
       DATABASE_URL: "mysql+pymysql://${MYSQL_USER}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE}"
+      # http://localhost has no TLS; production keeps HTTPS-only session cookies
+      SESSION_COOKIE_SECURE: "false"
     ports:
       - "80:8000"
     depends_on:

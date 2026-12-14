@@ -31,6 +31,8 @@ load_env() {
     fi
     # Override DATABASE_URL for local MySQL (root, no password)
     export DATABASE_URL="$DB_URL"
+    # Local dev is plain http, so the session cookie can't be HTTPS-only
+    export SESSION_COOKIE_SECURE="${SESSION_COOKIE_SECURE:-false}"
 }
 
 activate_venv() {

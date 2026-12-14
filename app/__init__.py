@@ -1,3 +1,5 @@
+import secrets
+
 from flask import (
     Flask,
     flash,
@@ -16,7 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-__version__ = "0.81.4"
+__version__ = "0.81.5"
 
 db = SQLAlchemy()
 migrate = Migrate()
@@ -39,11 +41,34 @@ def _avatar_svg_markup(user, size=20):
     )
 
 
+def _check_secret_key(app: Flask) -> None:
+    """Refuse to run with a missing or placeholder SECRET_KEY outside tests/debug.
+
+    A known key lets anyone forge a session cookie and log in as any user.
+    """
+    from app.config import PLACEHOLDER_SECRET_KEYS
+
+    if (app.config.get("SECRET_KEY") or "") not in PLACEHOLDER_SECRET_KEYS:
+        return
+    if app.config.get("TESTING") or app.debug:
+        app.config["SECRET_KEY"] = secrets.token_hex(32)
+        if not app.config.get("TESTING"):
+            app.logger.warning(
+                "SECRET_KEY not set: using a random key; logins won't survive a restart"
+            )
+        return
+    raise RuntimeError(
+        "SECRET_KEY is not set (or is a placeholder). Set it to a long random value, "
+        "e.g. python3 -c 'import secrets; print(secrets.token_hex(32))'"
+    )
+
+
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_object("app.config.Config")
     if test_config:
         app.config.update(test_config)
+    _check_secret_key(app)
 
     db.init_app(app)
     migrate.init_app(app, db)
