@@ -290,7 +290,37 @@ aws s3api put-public-access-block \
   --bucket race-crew-tfstate \
   --public-access-block-configuration \
     BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+
+# Encrypt at rest (SSE-S3) and refuse plain-HTTP access
+aws s3api put-bucket-encryption \
+  --bucket race-crew-tfstate \
+  --server-side-encryption-configuration \
+    '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+
+aws s3api put-bucket-policy --bucket race-crew-tfstate --policy '{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Sid": "DenyInsecureTransport", "Effect": "Deny", "Principal": "*",
+    "Action": "s3:*",
+    "Resource": ["arn:aws:s3:::race-crew-tfstate", "arn:aws:s3:::race-crew-tfstate/*"],
+    "Condition": {"Bool": {"aws:SecureTransport": "false"}}
+  }]
+}'
 ```
+
+The state holds secrets (database password, bucket keys), so the bucket is private,
+versioned, encrypted and HTTPS-only. Terraform locks the state with a lock file next to
+it (`use_lockfile`, Terraform **1.10 or newer**; CI pins 1.17.3), so two runs can't
+write it at once; no DynamoDB table is needed. The lock is a
+`lightsail/terraform.tfstate.tflock` object in the same bucket, so the CI IAM user needs
+`s3:PutObject` and `s3:DeleteObject` there (`iam-policy.json` grants them on
+`race-crew-tfstate/*`); losing those shows up as a lock error in CI. After pulling a
+backend change, run `terraform init -reconfigure` once locally (CI starts fresh). If a
+crashed run leaves a stale lock, `terraform force-unlock <LOCK_ID>` clears it.
+
+Upgrading Terraform rewrites the state in the newer format, and older versions can't
+read it back (the state moved from 1.7.5 to 1.17.3 in v0.81.9). To roll back, restore an
+earlier state version from the bucket's version history.
 
 #### 2. Store secrets in GitHub
 
