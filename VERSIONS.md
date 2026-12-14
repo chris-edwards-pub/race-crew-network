@@ -4,6 +4,11 @@
 
 ### Security
 
+## 0.81.7
+- Security: the Lightsail deploy no longer pastes secrets into the script. They arrive as step environment variables and `jq` builds the container JSON, so a quote, backslash or `$` in a secret can't run a command or break the config. The JSON file is owner-only and deleted after the step
+- Security: the deploy no longer prints the `create-container-service-deployment` response, which echoed every container environment variable into the Actions log. The URL-encoded MySQL password is masked too
+- The MySQL user and password are now URL-encoded in `DATABASE_URL`, so characters like `@` or `:` work. Store the `MYSQL_PASSWORD` secret raw, not pre-encoded
+
 ## 0.81.6
 - Security: the Docker image now runs as an unprivileged `app` user (uid 10001) instead of root. The app code is root-owned and read-only to it, and only `/app/uploads` is writable. An old local `uploads` volume needs a one-time `chown`; the command is in the README
 - Local `uploads/`, `.dev.log`, `.flask.pid` and `.pytest_cache` are no longer copied into locally built images

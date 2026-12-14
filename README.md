@@ -405,7 +405,9 @@ workflow has three stages:
    and to the GitHub Security tab in SARIF format.
 3. **Deploy** — `lightsail-deploy.yml` (a reusable workflow) creates a new
    container service deployment with the SHA-tagged image and environment
-   variables from GitHub Secrets/Variables, then **verifies** it: waits for the
+   variables from GitHub Secrets/Variables (passed to the step as environment
+   variables and turned into JSON with `jq`, so secrets are never pasted into the
+   script; the MySQL user and password are URL-encoded), then **verifies** it: waits for the
    deployment to become `ACTIVE`, checks it runs the expected image, checks
    the public URL responds, and polls `GET /version` until it reports the
    version from `app/__init__.py` (fails the deploy if it never matches).
