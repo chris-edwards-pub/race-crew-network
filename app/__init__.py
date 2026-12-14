@@ -18,7 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-__version__ = "0.81.5"
+__version__ = "0.81.6"
 
 db = SQLAlchemy()
 migrate = Migrate()

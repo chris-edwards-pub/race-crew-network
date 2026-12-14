@@ -10,6 +10,10 @@ import pytest
 import requests
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "check_claude_model.py"
+if not SCRIPT.exists():  # scripts/ isn't in the Docker image (.dockerignore)
+    pytest.skip(
+        "scripts/ not present (running inside the image)", allow_module_level=True
+    )
 _spec = importlib.util.spec_from_file_location("check_claude_model", SCRIPT)
 ccm = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = ccm  # dataclasses look the module up here
