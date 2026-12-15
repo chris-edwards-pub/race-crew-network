@@ -4,6 +4,12 @@
 
 ### Security
 
+## 0.81.11
+- Fix intermittent Lightsail deploy failures ("Health checks failed", then "Took too long", seen in v0.81.6, v0.81.7 and v0.81.10). The container spent about 40 seconds on two separate `flask` commands before gunicorn listened, and Lightsail gave up after two failed health checks
+  - New `flask prepare` runs migrations and the admin check in one process; `entrypoint.sh` uses it. `flask init-admin` still exists
+  - The deploy health check now allows 6 failures (3 minutes) instead of 2
+- The non-root `USER` revert in v0.81.8 was based on a wrong diagnosis: v0.81.10 ran as root and failed the same way. Non-root can be retried once deploys are reliable
+
 ## 0.81.10
 - Security: the Terraform workflow runs with least privilege. `GITHUB_TOKEN` is read-only, PRs from forks never run Terraform (it can execute code during `plan`), and the AWS keys and DB password reach only the init/plan/apply steps rather than the whole job or the setup action. Checkout no longer keeps the token on disk, and `-input=false` and a 5-minute lock wait are set
 - PR plans and master plan/apply runs now queue separately, so a PR run can't cancel a pending master apply

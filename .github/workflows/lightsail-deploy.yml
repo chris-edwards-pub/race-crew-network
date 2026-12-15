@@ -109,6 +109,9 @@ jobs:
                 }
               }
             }' > "$CONTAINERS"
+          # unhealthyThreshold 6 x 30s: the container runs migrations before gunicorn
+          # listens (~25-40s on the micro plan). With the default 2, Lightsail often
+          # killed it mid-start and failed the deploy with "Took too long".
           # The response echoes every container environment variable, so don't
           # print it (errors still go to stderr); the next step polls the state
           aws lightsail create-container-service-deployment \
@@ -121,7 +124,9 @@ jobs:
                 "path": "/",
                 "successCodes": "200-499",
                 "intervalSeconds": 30,
-                "timeoutSeconds": 5
+                "timeoutSeconds": 5,
+                "healthyThreshold": 2,
+                "unhealthyThreshold": 6
               }
             }' > /dev/null
 

@@ -33,10 +33,9 @@ RUN chmod -R a+rX,go-w /app \
     && chown app:app /app/uploads \
     && chmod 750 /app/uploads
 
-# TODO: switch to `USER app` once Lightsail accepts the non-root image. v0.81.6 and
-# v0.81.7 ran as app and both deploys failed Lightsail's health check ("Took too
-# long") with no app errors, so the image runs as root again for now. The user,
-# permissions and uploads ownership above are kept so re-enabling is one line.
+# TODO: switch to `USER app`. It was turned off in v0.81.8 after failed deploys, but
+# v0.81.10 (root) failed the same way: the real cause was slow startup racing the
+# Lightsail health check (fixed in v0.81.11). Retry non-root once deploys are steady.
 
 EXPOSE 8000
 

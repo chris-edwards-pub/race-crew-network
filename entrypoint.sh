@@ -1,11 +1,8 @@
 #!/bin/sh
 set -e
 
-echo "Running database migrations..."
-flask db upgrade
-
-echo "Initializing admin account if needed..."
-flask init-admin
+# Migrations + admin check in one process (one app start-up instead of two)
+flask prepare
 
 echo "Starting Gunicorn..."
 exec gunicorn -c gunicorn.conf.py wsgi:app
