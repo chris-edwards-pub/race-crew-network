@@ -130,3 +130,14 @@ def test_deploy_response_is_not_printed():
 
 def test_url_encoded_password_is_masked():
     assert "::add-mask::$(jq -rn 'env.MYSQL_PASSWORD | @uri')" in TEXT
+
+
+def test_health_check_tolerates_slow_start():
+    # The container runs migrations before gunicorn listens; Lightsail must not
+    # give up after only two failed checks
+    endpoint = re.search(r"--public-endpoint '(\{.*?\})'", TEXT, re.DOTALL)
+    assert endpoint, "deploy step should pass --public-endpoint JSON"
+    health = json.loads(endpoint.group(1))["healthCheck"]
+    assert health["unhealthyThreshold"] >= 5
+    assert health["intervalSeconds"] * health["unhealthyThreshold"] >= 150
+    assert health["path"] == "/"

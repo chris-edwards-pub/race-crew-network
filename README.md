@@ -119,11 +119,16 @@ This starts 2 containers:
 - **web** — Flask app on Gunicorn (port 8000 internal, port 80 exposed)
 - **db** — MySQL 8 (port 3306 internal)
 
-The app automatically runs database migrations on startup.
+The app automatically runs database migrations on startup: `entrypoint.sh` runs
+`flask prepare` (migrations, then creates the admin from `INIT_ADMIN_*` if none
+exists, in one process), then starts gunicorn. On the Lightsail micro plan this takes
+about half a minute, so the deploy's health check allows 6 failed checks (3 minutes)
+before Lightsail gives up.
 
 Local `uploads/` is excluded from the image. The image defines an unprivileged `app`
-user (uid 10001) but still runs as root: Lightsail failed the health check for the
-non-root image (v0.81.6, v0.81.7), so the `USER` switch is off until that's solved.
+user (uid 10001) but still runs as root. The `USER` switch was turned off in v0.81.8
+after failed deploys that turned out to be a startup/health-check race (fixed in
+v0.81.11), so it can be retried.
 
 ```bash
 docker compose exec web flask create-admin
