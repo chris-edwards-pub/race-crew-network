@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Security
+- 2026-12-17: rebuilt image `:0.81.11-20261217` to fix CVE-2026-150246 (login.defs, passwd)
 
 ## 0.81.11
 - Fix intermittent Lightsail deploy failures ("Health checks failed", then "Took too long", seen in v0.81.6, v0.81.7 and v0.81.10). The container spent about 40 seconds on two separate `flask` commands before gunicorn listened, and Lightsail gave up after two failed health checks
