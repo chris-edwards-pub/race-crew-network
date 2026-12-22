@@ -207,7 +207,7 @@
 {% if can_manage_any %}
 <div class="text-end event-table-desktop">
     {% if current_user.is_skipper and crew_list %}
-    <button type="button" class="btn btn-sm btn-outline-primary" onclick="openNotifyModal('{{ table_id }}')">Notify Crew via Email</button>
+    <button type="button" class="btn btn-sm btn-outline-primary" onclick="openNotifyModal()">Notify Crew via Email</button>
     {% endif %}
     <button type="button" class="btn btn-sm btn-outline-danger" onclick="openBulkDeleteModal('{{ table_id }}')">Delete Selected</button>
 </div>
@@ -462,9 +462,11 @@ function openBulkDeleteModal(tableId) {
     modal.show();
 }
 
-function openNotifyModal(tableId) {
-    var formId = tableId + '-form';
-    var checked = document.querySelectorAll('input[name="selected"][form="' + formId + '"]:checked');
+// Notify about every ticked event, in the Upcoming and Past tables alike: each table
+// has its own Notify button, and the one under Past sits at the bottom of the page,
+// so scoping to one table made it report "No events selected." for upcoming ticks.
+function openNotifyModal() {
+    var checked = document.querySelectorAll('input[name="selected"]:checked');
     if (checked.length === 0) {
         alert('No events selected.');
         return;
