@@ -306,6 +306,34 @@ resource "aws_iam_user_policy" "ses_send" {
   })
 }
 
+# Read-only access for the admin Email Statistics page (app/admin/email_stats.py):
+# SES send quota and statistics, and SES costs from Cost Explorer. None of these
+# actions support resource-level permissions, so Resource must be "*".
+# Note: Cost Explorer bills $0.01 per request (the page makes 2 per view), and
+# ce:GetCostAndUsage can read the whole account's costs (the SES filter is client-side).
+resource "aws_iam_user_policy" "email_stats_read" {
+  name = "email-stats-read"
+  user = aws_iam_user.ses_sender.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "SesQuotaAndStatistics"
+        Effect   = "Allow"
+        Action   = ["ses:GetSendQuota", "ses:GetSendStatistics"]
+        Resource = "*"
+      },
+      {
+        Sid      = "SesCosts"
+        Effect   = "Allow"
+        Action   = ["ce:GetCostAndUsage"]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
 resource "aws_iam_access_key" "ses_sender" {
   user = aws_iam_user.ses_sender.name
 }

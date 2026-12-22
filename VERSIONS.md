@@ -4,6 +4,9 @@
 
 ### Security
 
+## 0.84.1
+- Fix the admin Email Statistics page showing "Unable to fetch SES quota" and "Grant ce:GetCostAndUsage permission". The SES IAM user could only send email; Terraform now gives it a separate read-only policy for the SES quota, send statistics and SES costs (Cost Explorer bills $0.01 per request, about 2¢ per page view)
+
 ## 0.84.0
 - "Upcoming" and this year's "Past" now have their own arrows (V open, ^ closed). Both start open and can be closed independently, so you can hide either one
 - Print PDF leaves out closed sections, e.g. close this year's Past to print without it

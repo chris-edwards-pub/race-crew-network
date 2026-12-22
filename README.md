@@ -21,7 +21,7 @@ A simple web app for organizing sailing events. Track dates, locations, NOR/SI d
 - Skipper: add/edit/delete own events, upload documents, invite crew (with name/initials/phone), import schedules, set crew RSVP, resend invitations
 - Crew: view skipper's schedule, download docs, set RSVP, receive email when skipper changes their RSVP
 - AI usage tracking with cost statistics dashboard, monthly budget cap, and automatic 80% budget alert
-- Email rate limiting with queueing, admin alerts, and statistics dashboard
+- Email rate limiting with queueing, admin alerts, and statistics dashboard (SES quota, send statistics and SES costs; the SES IAM user gets read-only `ses:GetSendQuota`, `ses:GetSendStatistics` and `ce:GetCostAndUsage` from Terraform. Cost Explorer charges $0.01 per request, about 2¢ per page view)
 - Email-based password reset with secure token expiry
 - Invite-based registration (no public sign-up)
 
