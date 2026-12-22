@@ -4,6 +4,11 @@
 
 ### Security
 
+## 0.84.0
+- "Upcoming" and this year's "Past" now have their own arrows (V open, ^ closed). Both start open and can be closed independently, so you can hide either one
+- Print PDF leaves out closed sections, e.g. close this year's Past to print without it
+- Opening an older year still closes everything else; from there, clicking Upcoming or this year's Past reopens just that section
+
 ## 0.83.0
 - Past events are grouped by year. This year's past events are listed under "Past 2026" as before; each older year is a single closed line with an up chevron (^). Opening a year shows only that year, with a down chevron (V) to close it, while Upcoming and this year's past collapse to one-line headings that return to the normal view. Applies to the schedule page and the public schedule page
 - Print PDF matches the screen: this year's past events normally, or only the opened older year

@@ -75,7 +75,8 @@
                    onchange="document.getElementById('filter-form').submit()">
             <label class="btn btn-outline-danger" for="rsvp-no">No</label>
         </div>
-        {% if past_groups.selected_year %}<input type="hidden" name="past_year" value="{{ past_groups.selected_year }}">{% endif %}
+        {# Keep the open/collapsed past sections when a filter changes #}
+        {% for name, value in past_groups.view_args.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
     </form>
 </div>
 
@@ -286,29 +287,28 @@
 </div>
 {% endmacro %}
 
-{# Viewing an older year (?past_year=YYYY) shows only that year: Upcoming and this
-   year's past collapse to down-arrow headings that return to the normal view #}
-{% set viewing_year = past_groups.selected_year %}
-{% if viewing_year %}
-{% if upcoming %}{{ section_heading("Upcoming", "upcoming", past_links.close.upcoming, false) }}{% endif %}
-{% if past_groups.current %}{{ section_heading("Past " ~ past_groups.current_year, "past-" ~ past_groups.current_year, past_links.close.current, false, arrow=false) }}{% endif %}
-{% else %}
+{# Each heading's arrow toggles its section: V = open, ^ = closed. Upcoming and this
+   year's past start open and toggle independently; opening an older year
+   (?past_year=YYYY) closes everything else #}
 {% if upcoming %}
-<h5 id="upcoming">Upcoming</h5>
+{{ section_heading("Upcoming", "upcoming", past_links.toggle_upcoming, past_groups.upcoming_open) }}
+{% if past_groups.upcoming_open %}
 {{ regatta_table(upcoming, false, "upcoming", show_skipper) }}
-{% else %}
+{% endif %}
+{% elif past_groups.upcoming_open %}
 <p class="text-muted">No upcoming events. {% if current_user.is_admin or current_user.is_skipper %}Add one!{% endif %}</p>
 {% endif %}
+
 {% if past_groups.current %}
-<h5 class="mt-4" id="past-{{ past_groups.current_year }}">Past {{ past_groups.current_year }}</h5>
+{{ section_heading("Past " ~ past_groups.current_year, "past-" ~ past_groups.current_year, past_links.toggle_current, past_groups.current_open) }}
+{% if past_groups.current_open %}
 {{ regatta_table(past_groups.current, true, "past", show_skipper) }}
 {% endif %}
 {% endif %}
 
-{# Older years: one line each, down arrow opens that year only #}
 {% for year in past_groups.older_years %}
-{% if year == viewing_year %}
-{{ section_heading("Past " ~ year, "past-" ~ year, past_links.close.selected, true) }}
+{% if year == past_groups.selected_year %}
+{{ section_heading("Past " ~ year, "past-" ~ year, past_links.close_selected, true) }}
 {{ regatta_table(past_groups.selected, true, "past-" ~ year, show_skipper) }}
 {% else %}
 {{ section_heading("Past " ~ year, "past-" ~ year, past_links.open[year], false) }}
