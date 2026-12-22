@@ -28,6 +28,8 @@ class Config:
         "mysql+pymysql://racecrew:racecrew@localhost:3306/racecrew",
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # Send RSVP emails in a background thread after the response (tests run them inline)
+    BACKGROUND_TASKS = _env_flag("BACKGROUND_TASKS", True)
     PREFERRED_URL_SCHEME = os.environ.get("PREFERRED_URL_SCHEME", "https")
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10MB max upload
     PROFILE_IMAGE_MAX_BYTES = 10 * 1024 * 1024

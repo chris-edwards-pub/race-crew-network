@@ -12,7 +12,8 @@ A simple web app for organizing sailing events. Track dates, locations, NOR/SI d
 - Upload/download NOR and SI PDFs (stored in S3)
 - Profile pictures with S3 storage, displayed in navbar and crew profiles
 - Crew RSVP (Yes / No / Maybe) with color-coded initials and unique Multiavatar icons
-- Skippers can set crew RSVP on their behalf via clickable crew badges with "+" to add missing crew
+- Skippers can set crew RSVP on their behalf via clickable crew badges with "+" to add missing crew: pick Yes / Maybe / No / Remove, then **Save** (or Cancel). Saving happens in the background: the badge updates in place and a short confirmation appears, with no page reload
+- RSVP emails (to the skipper, or to crew when the skipper changes their RSVP) are sent in a background thread after the response, so saving an RSVP never waits on SES. Set `BACKGROUND_TASKS=false` to send them inline (tests do this)
 - AI-powered schedule import: paste text or URL, Claude extracts events for review and bulk import, with auto-discovery of NOR/SI/WWW documents from event detail pages and event websites (including clubspot Parse API integration)
 - Admin: manage all users, site settings, invite skippers
 - Skipper: add/edit/delete own events, upload documents, invite crew (with name/initials/phone), import schedules, set crew RSVP, resend invitations

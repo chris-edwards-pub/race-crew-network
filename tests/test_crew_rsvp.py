@@ -569,11 +569,13 @@ class TestCrewRsvpModalButtons:
     def test_buttons_container_not_hidden_inline(
         self, app, db, logged_in_skipper, skipper_user
     ):
-        """`.d-grid` overrides inline display:none, so buttons are disabled instead."""
+        """`.row` overrides inline display:none, so buttons are disabled instead."""
         _make_regatta(db, skipper_user)
         resp = logged_in_skipper.get("/")
         html = resp.get_data(as_text=True)
-        assert 'id="crewRsvpButtons" class="d-grid gap-2">' in html
+        assert 'id="crewRsvpButtons" class="row g-2"' in html
+        container = html.split('id="crewRsvpButtons"')[1].split(">")[0]
+        assert "display" not in container
 
     def test_add_crew_modal_disables_buttons_until_selected(
         self, app, db, logged_in_skipper, skipper_user

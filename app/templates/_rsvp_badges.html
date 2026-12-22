@@ -1,0 +1,11 @@
+{#- Crew RSVP badges for one regatta. Needs `regatta` and `is_past`.
+    Included by index.html (inside a .rsvp-badges wrapper) and rendered alone by the
+    crew-rsvp route, so the page can swap in fresh badges after a save. -#}
+{%- set can_edit_crew = current_user.id == regatta.created_by and not is_past -%}
+{%- for rsvp in regatta.rsvps|sort_rsvps %}
+{%- if can_edit_crew and rsvp.user.id != current_user.id %}
+<a href="#" class="crew-badge editable {{ rsvp.status }}" title="{{ rsvp.user.display_name }}" data-crew-id="{{ rsvp.user.id }}" data-crew-name="{{ rsvp.user.display_name }}" data-regatta-id="{{ regatta.id }}" data-current-status="{{ rsvp.status }}" onclick="openCrewRsvpModal(this); return false;">{% if rsvp.status == 'yes' %}&#10003;{% elif rsvp.status == 'no' %}&#10007;{% elif rsvp.status == 'maybe' %}?{% endif %} {{ rsvp.user.initials }} {{ rsvp.user|user_icon(26) }}</a>
+{%- else %}
+<a href="{{ url_for('auth.view_profile', user_id=rsvp.user.id) }}" class="crew-badge {{ rsvp.status }}" title="{{ rsvp.user.display_name }}">{% if rsvp.status == 'yes' %}&#10003;{% elif rsvp.status == 'no' %}&#10007;{% elif rsvp.status == 'maybe' %}?{% endif %} {{ rsvp.user.initials }} {{ rsvp.user|user_icon(26) }}</a>
+{%- endif %}
+{%- endfor %}

@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### Security
+
+## 0.82.0
+- Crew RSVP modal redesigned: Yes / Maybe and No / Remove sit two per row, with Cancel and Save below. Picking a status only selects it; Save stays disabled until the choice changes and shows a spinner while saving. "View Profile" is now a small link under the name, and "Clear" is called "Remove"
+- Saving a crew RSVP no longer reloads the page: the badge updates in place and a short confirmation (e.g. "Andy Myrick → Yes") appears. Scroll position and ticked events are kept. If the session expired or JavaScript is off it falls back to the old full-page save
+- RSVP emails (to crew when the skipper changes their RSVP, and to the skipper when crew RSVP) are sent in the background after the response, so saving never waits on SES. `BACKGROUND_TASKS=false` sends them inline
+
+### Security
 - 2026-12-17: rebuilt image `:0.81.11-20261217` to fix CVE-2026-150246 (login.defs, passwd)
 
 ## 0.81.12

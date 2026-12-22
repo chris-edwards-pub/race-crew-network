@@ -4,18 +4,33 @@ import uuid
 from datetime import date
 from urllib.parse import quote_plus
 
-from flask import (flash, make_response, redirect, render_template, request,
-                   url_for)
+from flask import (
+    flash,
+    jsonify,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from flask_login import current_user, login_required
 from weasyprint import HTML
 
 from app import db, storage
+from app.background import run_after_response
 from app.models import RSVP, Document, Regatta, User
-from app.notifications.service import (get_eligible_crew, notify_crew,
-                                       notify_crew_rsvp_changed,
-                                       notify_rsvp_to_skipper)
-from app.permissions import (can_manage_regatta, can_rsvp_to_regatta,
-                             can_set_crew_rsvp, can_view_regatta)
+from app.notifications.service import (
+    get_eligible_crew,
+    notify_crew,
+    notify_crew_rsvp_changed,
+    notify_rsvp_to_skipper,
+)
+from app.permissions import (
+    can_manage_regatta,
+    can_rsvp_to_regatta,
+    can_set_crew_rsvp,
+    can_view_regatta,
+)
 from app.regattas import bp
 from app.security import is_http_url
 
@@ -408,12 +423,37 @@ def rsvp(regatta_id: int):
 
     db.session.commit()
 
-    try:
-        notify_rsvp_to_skipper(rsvp_obj)
-    except Exception:
-        logger.exception("Failed to send RSVP notification for regatta %s", regatta.id)
+    rsvp_id = rsvp_obj.id
+
+    def _notify_skipper() -> None:
+        rsvp_now = db.session.get(RSVP, rsvp_id)
+        if rsvp_now:
+            notify_rsvp_to_skipper(rsvp_now)
+
+    run_after_response(_notify_skipper, f"RSVP email for regatta {regatta.id}")
 
     return redirect(url_for("regattas.index", **redirect_args))
+
+
+def _wants_json() -> bool:
+    """True when the caller is the page's fetch() rather than a plain form post."""
+    best = request.accept_mimetypes.best_match(["application/json", "text/html"])
+    return best == "application/json"
+
+
+def _notify_crew_rsvp_changed_later(
+    crew_user_id: int, regatta_id: int, status: str, skipper_id: int
+) -> None:
+    """Email the crew member about the change after the response is sent."""
+
+    def _send() -> None:
+        crew_user = db.session.get(User, crew_user_id)
+        regatta = db.session.get(Regatta, regatta_id)
+        skipper = db.session.get(User, skipper_id)
+        if crew_user and regatta and skipper:
+            notify_crew_rsvp_changed(crew_user, regatta, status, skipper)
+
+    run_after_response(_send, f"crew RSVP email for regatta {regatta_id}")
 
 
 @bp.route("/regattas/<int:regatta_id>/crew-rsvp", methods=["POST"])
@@ -432,17 +472,34 @@ def crew_rsvp(regatta_id: int):
     if redirect_rsvp:
         redirect_args["rsvp"] = redirect_rsvp
 
+    wants_json = _wants_json()
+
+    def _fail(message: str, code: int):
+        if wants_json:
+            return jsonify(ok=False, error=message), code
+        flash(message, "error")
+        return redirect(url_for("regattas.index", **redirect_args))
+
+    def _done():
+        if not wants_json:
+            return redirect(url_for("regattas.index", **redirect_args))
+        # The schedule page swaps these badges in, instead of reloading
+        badges_html = render_template(
+            "_rsvp_badges.html",
+            regatta=regatta,
+            is_past=regatta.start_date < date.today(),
+        )
+        return jsonify(ok=True, regatta_id=regatta.id, badges_html=badges_html)
+
     regatta = db.session.get(Regatta, regatta_id)
     crew_user = db.session.get(User, crew_user_id) if crew_user_id else None
-    skipper = db.session.get(User, current_user.id)
 
     if (
         not regatta
         or not crew_user
         or not can_set_crew_rsvp(current_user, regatta, crew_user)
     ):
-        flash("Access denied.", "error")
-        return redirect(url_for("regattas.index", **redirect_args))
+        return _fail("Access denied.", 403)
 
     if not status:
         # Clear the crew member's RSVP
@@ -452,18 +509,13 @@ def crew_rsvp(regatta_id: int):
         if existing:
             db.session.delete(existing)
             db.session.commit()
-            try:
-                notify_crew_rsvp_changed(crew_user, regatta, "", skipper)
-            except Exception:
-                logger.exception(
-                    "Failed to send crew RSVP notification for regatta %s",
-                    regatta.id,
-                )
-        return redirect(url_for("regattas.index", **redirect_args))
+            _notify_crew_rsvp_changed_later(
+                crew_user.id, regatta.id, "", current_user.id
+            )
+        return _done()
 
     if status not in ("yes", "no", "maybe"):
-        flash("Invalid RSVP status.", "error")
-        return redirect(url_for("regattas.index", **redirect_args))
+        return _fail("Invalid RSVP status.", 400)
 
     existing = RSVP.query.filter_by(regatta_id=regatta_id, user_id=crew_user.id).first()
 
@@ -477,14 +529,9 @@ def crew_rsvp(regatta_id: int):
     db.session.commit()
 
     # Notify the crew member that their RSVP was changed
-    try:
-        notify_crew_rsvp_changed(crew_user, regatta, status, skipper)
-    except Exception:
-        logger.exception(
-            "Failed to send crew RSVP notification for regatta %s", regatta.id
-        )
+    _notify_crew_rsvp_changed_later(crew_user.id, regatta.id, status, current_user.id)
 
-    return redirect(url_for("regattas.index", **redirect_args))
+    return _done()
 
 
 @bp.route("/docs/<int:doc_id>")
