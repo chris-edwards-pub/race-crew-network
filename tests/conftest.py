@@ -12,6 +12,8 @@ TEST_CONFIG = {
     "WTF_CSRF_ENABLED": False,
     "SERVER_NAME": "localhost",
     "ANTHROPIC_API_KEY": "test-key",
+    # Run "after the response" work inline so tests can assert on it
+    "BACKGROUND_TASKS": False,
     # Use StaticPool to keep a single connection alive for the in-memory
     # database.  Without this, the default QueuePool recycles connections
     # after ~5 tests, destroying the database and its tables.

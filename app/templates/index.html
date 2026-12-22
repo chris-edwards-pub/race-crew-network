@@ -152,13 +152,7 @@
                 </td>
                 <td>
                     {% set is_own_regatta = current_user.id == regatta.created_by %}
-                    {% for rsvp in regatta.rsvps|sort_rsvps %}
-                    {% if is_own_regatta and not is_past and rsvp.user.id != current_user.id %}
-                    <a href="#" class="crew-badge editable {{ rsvp.status }}" title="{{ rsvp.user.display_name }}" data-crew-id="{{ rsvp.user.id }}" data-crew-name="{{ rsvp.user.display_name }}" data-regatta-id="{{ regatta.id }}" data-current-status="{{ rsvp.status }}" onclick="openCrewRsvpModal(this); return false;">{% if rsvp.status == 'yes' %}&#10003;{% elif rsvp.status == 'no' %}&#10007;{% elif rsvp.status == 'maybe' %}?{% endif %} {{ rsvp.user.initials }} {{ rsvp.user|user_icon(26) }}</a>
-                    {% else %}
-                    <a href="{{ url_for('auth.view_profile', user_id=rsvp.user.id) }}" class="crew-badge {{ rsvp.status }}" title="{{ rsvp.user.display_name }}">{% if rsvp.status == 'yes' %}&#10003;{% elif rsvp.status == 'no' %}&#10007;{% elif rsvp.status == 'maybe' %}?{% endif %} {{ rsvp.user.initials }} {{ rsvp.user|user_icon(26) }}</a>
-                    {% endif %}
-                    {% endfor %}
+                    <span class="rsvp-badges" data-regatta-id="{{ regatta.id }}">{% include "_rsvp_badges.html" %}</span>
                 </td>
                 {% if current_user.is_skipper and not is_past %}
                 <td>
@@ -260,13 +254,7 @@
                 <a href="{% if doc.url %}{{ doc.url|http_url }}{% else %}{{ url_for('regattas.download_doc', doc_id=doc.id) }}{% endif %}" class="badge bg-info text-decoration-none doc-link" target="_blank" rel="noopener noreferrer">{{ doc.doc_type }}</a>
                 {% endfor %}
                 {% set is_own_regatta_m = current_user.id == regatta.created_by %}
-                {% for rsvp in regatta.rsvps|sort_rsvps %}
-                {% if is_own_regatta_m and not is_past and rsvp.user.id != current_user.id %}
-                <a href="#" class="crew-badge editable {{ rsvp.status }}" title="{{ rsvp.user.display_name }}" data-crew-id="{{ rsvp.user.id }}" data-crew-name="{{ rsvp.user.display_name }}" data-regatta-id="{{ regatta.id }}" data-current-status="{{ rsvp.status }}" onclick="openCrewRsvpModal(this); return false;">{% if rsvp.status == 'yes' %}&#10003;{% elif rsvp.status == 'no' %}&#10007;{% elif rsvp.status == 'maybe' %}?{% endif %} {{ rsvp.user.initials }} {{ rsvp.user|user_icon(26) }}</a>
-                {% else %}
-                <a href="{{ url_for('auth.view_profile', user_id=rsvp.user.id) }}" class="crew-badge {{ rsvp.status }}" title="{{ rsvp.user.display_name }}">{% if rsvp.status == 'yes' %}&#10003;{% elif rsvp.status == 'no' %}&#10007;{% elif rsvp.status == 'maybe' %}?{% endif %} {{ rsvp.user.initials }} {{ rsvp.user|user_icon(26) }}</a>
-                {% endif %}
-                {% endfor %}
+                <span class="rsvp-badges" data-regatta-id="{{ regatta.id }}">{% include "_rsvp_badges.html" %}</span>
                 {% if is_own_regatta_m and not is_past %}
                 {% set all_crew_m = current_user.crew_members.all()|rejectattr('id', 'equalto', current_user.id)|sort(attribute='display_name', case_sensitive=false)|list %}
                 {% if all_crew_m %}
@@ -375,18 +363,40 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p class="text-center mb-3" id="crewRsvpName"></p>
+                <p class="text-center fw-semibold mb-0" id="crewRsvpName"></p>
+                <p class="text-center small mb-3"><a href="#" id="crewRsvpProfileLink">View profile</a></p>
                 <div id="crewRsvpPicker" style="display:none;">
                     <div id="crewRsvpList" class="list-group mb-3" style="max-height:240px;overflow-y:auto;"></div>
                 </div>
-                <div id="crewRsvpButtons" class="d-grid gap-2">
-                    <button type="button" class="btn btn-success crew-rsvp-btn" data-status="yes" onclick="submitCrewRsvp('yes')">Yes</button>
-                    <button type="button" class="btn btn-warning crew-rsvp-btn" data-status="maybe" onclick="submitCrewRsvp('maybe')">Maybe</button>
-                    <button type="button" class="btn btn-danger crew-rsvp-btn" data-status="no" onclick="submitCrewRsvp('no')">No</button>
-                    <button type="button" class="btn btn-outline-secondary crew-rsvp-btn" data-status="" onclick="submitCrewRsvp('')">Clear</button>
-                    <a href="#" id="crewRsvpProfileLink" class="btn btn-primary">View Profile</a>
+                {# Picking a status only selects it; nothing is saved until Save #}
+                <div id="crewRsvpButtons" class="row g-2" role="group" aria-label="RSVP status">
+                    <div class="col-6"><button type="button" class="btn btn-outline-success w-100 crew-rsvp-btn" data-status="yes" aria-pressed="false" onclick="pickCrewRsvp('yes')">&#10003; Yes</button></div>
+                    <div class="col-6"><button type="button" class="btn btn-outline-warning w-100 crew-rsvp-btn" data-status="maybe" aria-pressed="false" onclick="pickCrewRsvp('maybe')">? Maybe</button></div>
+                    <div class="col-6"><button type="button" class="btn btn-outline-danger w-100 crew-rsvp-btn" data-status="no" aria-pressed="false" onclick="pickCrewRsvp('no')">&#10007; No</button></div>
+                    <div class="col-6"><button type="button" class="btn btn-outline-secondary w-100 crew-rsvp-btn" data-status="" aria-pressed="false" onclick="pickCrewRsvp('')">Remove</button></div>
+                </div>
+                <div id="crewRsvpError" class="alert alert-danger small py-2 mt-3 mb-0 d-none" role="alert"></div>
+                <hr class="my-3">
+                <div class="row g-2">
+                    <div class="col-6"><button type="button" class="btn btn-outline-secondary w-100" data-bs-dismiss="modal">Cancel</button></div>
+                    <div class="col-6">
+                        <button type="button" class="btn btn-primary w-100" id="crewRsvpSave" onclick="submitCrewRsvp()" disabled>
+                            <span class="spinner-border spinner-border-sm me-1 d-none" id="crewRsvpSpinner" aria-hidden="true"></span>
+                            <span id="crewRsvpSaveLabel">Save</span>
+                        </button>
+                    </div>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirms a saved crew RSVP (the page no longer reloads) -->
+<div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3">
+    <div id="crewRsvpToast" class="toast align-items-center text-bg-success border-0" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="3000">
+        <div class="d-flex">
+            <div class="toast-body" id="crewRsvpToastBody"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
         </div>
     </div>
 </div>
@@ -537,32 +547,87 @@ function openNotifyModal() {
 {% endif %}
 
 <script>
+// Crew RSVP modal: pick a status, then Save. Saving posts in the background and swaps in
+// the regatta's fresh badges, so the page doesn't reload.
+var crewRsvp = {original: null, selected: null, saving: false};
+var CREW_RSVP_LABELS = {yes: 'Yes', maybe: 'Maybe', no: 'No'};
+
+function getCrewRsvpModal() {
+    return bootstrap.Modal.getOrCreateInstance(document.getElementById('crewRsvpModal'));
+}
+
+function resetCrewRsvpModal(original) {
+    crewRsvp.original = original;
+    crewRsvp.selected = original;
+    setCrewRsvpSaving(false);
+    showCrewRsvpError('');
+    markCrewRsvpPicked();
+}
+
 function openCrewRsvpModal(el) {
     document.getElementById('crewRsvpUserId').value = el.dataset.crewId;
     document.getElementById('crewRsvpName').textContent = el.dataset.crewName;
     document.getElementById('crewRsvpForm').action = '/regattas/' + el.dataset.regattaId + '/crew-rsvp';
     document.getElementById('crewRsvpPicker').style.display = 'none';
     document.getElementById('crewRsvpProfileLink').href = '/crew/' + el.dataset.crewId;
-    document.getElementById('crewRsvpProfileLink').style.display = '';
+    document.getElementById('crewRsvpProfileLink').parentElement.style.display = '';
+    // Start from the crew member's current status; Save waits for a change
+    resetCrewRsvpModal(el.dataset.currentStatus || '');
     setCrewRsvpButtonsEnabled(true);
-    // Highlight current status
-    var currentStatus = el.dataset.currentStatus;
-    document.querySelectorAll('.crew-rsvp-btn').forEach(function(btn) {
-        btn.classList.remove('active');
-        if (btn.dataset.status === currentStatus) btn.classList.add('active');
-    });
-    var modal = new bootstrap.Modal(document.getElementById('crewRsvpModal'));
-    modal.show();
+    getCrewRsvpModal().show();
 }
 
 // RSVP buttons stay disabled until a crew member is chosen
 function setCrewRsvpButtonsEnabled(enabled) {
     document.querySelectorAll('.crew-rsvp-btn').forEach(function(btn) {
-        btn.disabled = !enabled;
+        btn.disabled = !enabled || crewRsvp.saving;
     });
+    updateCrewRsvpSave();
+}
+
+function pickCrewRsvp(status) {
+    if (crewRsvp.saving) return;
+    crewRsvp.selected = status;
+    showCrewRsvpError('');
+    markCrewRsvpPicked();
+}
+
+function markCrewRsvpPicked() {
+    document.querySelectorAll('.crew-rsvp-btn').forEach(function(btn) {
+        var picked = btn.dataset.status === crewRsvp.selected;
+        btn.classList.toggle('active', picked);
+        btn.setAttribute('aria-pressed', picked ? 'true' : 'false');
+    });
+    updateCrewRsvpSave();
+}
+
+function updateCrewRsvpSave() {
+    var hasCrew = !!document.getElementById('crewRsvpUserId').value;
+    var changed = crewRsvp.selected !== null && crewRsvp.selected !== crewRsvp.original;
+    document.getElementById('crewRsvpSave').disabled = !hasCrew || !changed || crewRsvp.saving;
+}
+
+function setCrewRsvpSaving(saving) {
+    crewRsvp.saving = saving;
+    document.getElementById('crewRsvpSpinner').classList.toggle('d-none', !saving);
+    document.getElementById('crewRsvpSaveLabel').textContent = saving ? 'Saving…' : 'Save';
+    document.querySelectorAll('.crew-rsvp-btn').forEach(function(btn) {
+        btn.disabled = saving || !document.getElementById('crewRsvpUserId').value;
+    });
+    document.querySelectorAll('#crewRsvpList .list-group-item').forEach(function(li) {
+        li.classList.toggle('disabled', saving);
+    });
+    updateCrewRsvpSave();
+}
+
+function showCrewRsvpError(message) {
+    var box = document.getElementById('crewRsvpError');
+    box.textContent = message;
+    box.classList.toggle('d-none', !message);
 }
 
 function selectCrewFromList(item) {
+    if (crewRsvp.saving) return;
     document.getElementById('crewRsvpUserId').value = item.dataset.crewId;
     document.getElementById('crewRsvpName').textContent = item.dataset.crewName;
     // Highlight selected item
@@ -572,9 +637,7 @@ function selectCrewFromList(item) {
     item.classList.add('active');
     // Enable RSVP buttons
     setCrewRsvpButtonsEnabled(true);
-    document.querySelectorAll('.crew-rsvp-btn').forEach(function(btn) {
-        btn.classList.remove('active');
-    });
+    updateCrewRsvpSave();
 }
 
 function openAddCrewRsvpModal(el) {
@@ -595,27 +658,59 @@ function openAddCrewRsvpModal(el) {
     document.getElementById('crewRsvpName').textContent = 'Select a crew member';
     document.getElementById('crewRsvpForm').action = '/regattas/' + el.dataset.regattaId + '/crew-rsvp';
     document.getElementById('crewRsvpPicker').style.display = 'block';
-    document.getElementById('crewRsvpProfileLink').style.display = 'none';
+    document.getElementById('crewRsvpProfileLink').parentElement.style.display = 'none';
+    // Nothing is picked yet, so any choice (Remove included) can be saved
+    resetCrewRsvpModal(null);
     setCrewRsvpButtonsEnabled(false);
-    document.querySelectorAll('.crew-rsvp-btn').forEach(function(btn) {
-        btn.classList.remove('active');
-    });
-    var modal = new bootstrap.Modal(document.getElementById('crewRsvpModal'));
-    modal.show();
+    getCrewRsvpModal().show();
 }
 
-function submitCrewRsvp(status) {
+function submitCrewRsvp() {
+    var form = document.getElementById('crewRsvpForm');
     if (!document.getElementById('crewRsvpUserId').value) return;
+    if (crewRsvp.selected === null || crewRsvp.saving) return;
+    var status = crewRsvp.selected;
+    var name = document.getElementById('crewRsvpName').textContent;
     document.getElementById('crewRsvpStatus').value = status;
-    sessionStorage.setItem('rsvpScrollY', window.scrollY);
-    var checked = [];
-    document.querySelectorAll('input[name="selected"]:checked').forEach(function(cb) {
-        checked.push(cb.value);
+    showCrewRsvpError('');
+    setCrewRsvpSaving(true);
+    fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: {'Accept': 'application/json'},
+        credentials: 'same-origin'
+    }).then(function(resp) {
+        var type = resp.headers.get('Content-Type') || '';
+        if (type.indexOf('application/json') === -1) {
+            // e.g. the session expired and we got the login page: do a normal post instead
+            throw new Error('not json');
+        }
+        return resp.json().then(function(data) {
+            if (!resp.ok || !data.ok) {
+                setCrewRsvpSaving(false);
+                showCrewRsvpError(data.error || 'Could not save the RSVP. Please try again.');
+                return;
+            }
+            replaceRsvpBadges(data.regatta_id, data.badges_html);
+            getCrewRsvpModal().hide();
+            setCrewRsvpSaving(false);
+            showCrewRsvpToast(status ? name + ' \u2192 ' + CREW_RSVP_LABELS[status] : name + ': removed');
+        });
+    }).catch(function() {
+        saveScrollAndSubmit(form);
     });
-    if (checked.length) {
-        sessionStorage.setItem('rsvpChecked', JSON.stringify(checked));
-    }
-    document.getElementById('crewRsvpForm').submit();
+}
+
+function replaceRsvpBadges(regattaId, html) {
+    // Desktop table and mobile card both show the badges
+    document.querySelectorAll('.rsvp-badges[data-regatta-id="' + regattaId + '"]').forEach(function(el) {
+        el.innerHTML = html;
+    });
+}
+
+function showCrewRsvpToast(message) {
+    document.getElementById('crewRsvpToastBody').textContent = message;
+    bootstrap.Toast.getOrCreateInstance(document.getElementById('crewRsvpToast')).show();
 }
 
 function saveScrollAndSubmit(form) {
