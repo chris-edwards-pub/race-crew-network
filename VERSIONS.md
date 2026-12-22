@@ -4,6 +4,9 @@
 
 ### Security
 
+## 0.81.12
+- Fix "Notify Crew via Email" showing "No events selected." when you tick an upcoming event and press the Notify button at the bottom of the page, under Past. Each button only counted ticks in its own table; both now use every ticked event
+
 ## 0.81.11
 - Fix intermittent Lightsail deploy failures ("Health checks failed", then "Took too long", seen in v0.81.6, v0.81.7 and v0.81.10). The container spent about 40 seconds on two separate `flask` commands before gunicorn listened, and Lightsail gave up after two failed health checks
   - New `flask prepare` runs migrations and the admin check in one process; `entrypoint.sh` uses it. `flask init-admin` still exists
