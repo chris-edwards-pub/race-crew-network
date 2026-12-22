@@ -69,35 +69,59 @@ def _apply_schedule_filters(upcoming, past, user):
 
 
 def _past_groups(past: list) -> PastGroups:
-    """Group past events by year; ``?past_year=YYYY`` picks the older year to show."""
+    """Group past events by year.
+
+    ``?past_year=YYYY`` picks the older year to show; ``?hide_past=1`` and
+    ``?hide_upcoming=1`` collapse this year's past events and Upcoming.
+    """
     return group_past_by_year(
-        past, request.args.get("past_year", type=int), date.today()
+        past,
+        request.args.get("past_year", type=int),
+        date.today(),
+        hide_current=request.args.get("hide_past") == "1",
+        hide_upcoming=request.args.get("hide_upcoming") == "1",
     )
 
 
 def _past_year_links(endpoint: str, groups: PastGroups, **args) -> dict:
-    """Links for the section arrows.
+    """Links for the section arrows (each heading toggles its own section).
 
-    ``open[year]`` shows only that older year (down arrow). ``close`` returns to the
-    normal view (Upcoming + this year's past), landing on ``upcoming``, ``current`` (this
-    year's past) or ``selected`` (the year just closed). ``args`` are the page's other
-    query args (e.g. skipper, rsvp), kept in every link.
+    - ``toggle_upcoming`` / ``toggle_current``: open or close Upcoming / this year's
+      past, keeping the other as it is. From an older year, they open just that section.
+    - ``open[year]``: show only that older year (closes everything else).
+    - ``close_selected``: close the open older year, back to the normal view.
+
+    ``args`` are the page's other query args (e.g. skipper, rsvp), kept in every link.
     """
-    opens = {
-        year: url_for(endpoint, **args, past_year=year, _anchor=f"past-{year}")
-        for year in groups.older_years
+
+    def link(anchor, *, hide_upcoming=False, hide_past=False, past_year=None):
+        query = dict(args)
+        if past_year:
+            query["past_year"] = past_year
+        if hide_upcoming:
+            query["hide_upcoming"] = 1
+        if hide_past:
+            query["hide_past"] = 1
+        return url_for(endpoint, **query, _anchor=anchor)
+
+    up, cur = groups.upcoming_open, groups.current_open
+    return {
+        "toggle_upcoming": link("upcoming", hide_upcoming=up, hide_past=not cur),
+        "toggle_current": link(
+            f"past-{groups.current_year}", hide_upcoming=not up, hide_past=cur
+        ),
+        "open": {
+            year: link(f"past-{year}", past_year=year) for year in groups.older_years
+        },
+        "close_selected": link(
+            f"past-{groups.selected_year}" if groups.selected_year else None
+        ),
     }
-    close = {
-        "upcoming": url_for(endpoint, **args),
-        "current": url_for(endpoint, **args, _anchor=f"past-{groups.current_year}"),
-        "selected": url_for(endpoint, **args, _anchor=f"past-{groups.selected_year}"),
-    }
-    return {"open": opens, "close": close}
 
 
 def _pdf_upcoming(upcoming: list, groups: PastGroups) -> list:
-    """The PDF matches the screen: viewing an older year hides Upcoming."""
-    return [] if groups.selected_year else upcoming
+    """The PDF matches the screen: a collapsed Upcoming is left out."""
+    return upcoming if groups.upcoming_open else []
 
 
 @bp.route("/")
@@ -144,8 +168,7 @@ def index():
         pdf_args["skipper"] = schedules[0].id
     if rsvp_filters:
         pdf_args["rsvp"] = rsvp_filters
-    if past_groups.selected_year:
-        pdf_args["past_year"] = past_groups.selected_year
+    pdf_args.update(past_groups.view_args)
 
     # Crew list for "Notify Crew" modal (skippers only)
     crew_list = []
@@ -244,9 +267,7 @@ def public_schedule(slug):
         .all()
     )
     past_groups = _past_groups(past)
-    pdf_args = (
-        {"past_year": past_groups.selected_year} if past_groups.selected_year else {}
-    )
+    pdf_args = past_groups.view_args
     return render_template(
         "public_schedule.html",
         skipper=skipper,

@@ -93,6 +93,29 @@ class TestGroupPastByYear:
         g = group_past_by_year(self.past, 2025, self.today)
         assert [(h, len(ev)) for h, ev in g.pdf_sections()] == [("Past 2025", 2)]
 
+    def test_hide_current_collapses_this_year_and_drops_it_from_pdf(self):
+        g = group_past_by_year(self.past, None, self.today, hide_current=True)
+        assert g.current_open is False
+        assert g.current == self.past[:2], "still known, so its heading can show"
+        assert g.pdf_sections() == []
+        assert g.view_args == {"hide_past": 1}
+
+    def test_view_args(self):
+        assert group_past_by_year(self.past, None, self.today).view_args == {}
+        g = group_past_by_year(self.past, None, self.today, hide_upcoming=True)
+        assert (g.upcoming_open, g.current_open) == (False, True)
+        assert g.view_args == {"hide_upcoming": 1}
+        g = group_past_by_year(
+            self.past, None, self.today, hide_current=True, hide_upcoming=True
+        )
+        assert g.view_args == {"hide_upcoming": 1, "hide_past": 1}
+        # An open older year closes both
+        g = group_past_by_year(self.past, 2025, self.today)
+        assert (g.upcoming_open, g.current_open) == (False, False)
+        g = group_past_by_year(self.past, 2025, self.today, hide_current=True)
+        assert g.current_open is False
+        assert g.view_args == {"past_year": 2025}
+
 
 # ── Schedule page ────────────────────────────────────────────────────
 
@@ -108,7 +131,7 @@ def _heading(html: str, anchor: str) -> str:
 
 class TestSchedulePage:
 
-    def test_older_years_collapsed_with_down_arrows(self, logged_in_client, history):
+    def test_older_years_closed(self, logged_in_client, history):
         html = logged_in_client.get("/").get_data(as_text=True)
         assert "Upcoming Cup" in html
         for year in (LAST_YEAR, TWO_YEARS_AGO):
@@ -118,13 +141,58 @@ class TestSchedulePage:
             assert 'aria-expanded="false"' in heading
         assert "Last Year Bowl" not in html
         assert "Old Timers Cup" not in html
-        assert OPEN not in html
+        assert 'name="past_year"' not in html and 'name="hide_past"' not in html
 
     def test_this_years_past_events_shown(self, logged_in_client, history):
         _needs_this_year()
         html = logged_in_client.get("/").get_data(as_text=True)
-        assert f'<h5 class="mt-4" id="past-{TODAY.year}">Past {TODAY.year}</h5>' in html
+        heading = _heading(html, f"past-{TODAY.year}")
+        assert OPEN in heading and 'aria-expanded="true"' in heading
+        assert f'href="/?hide_past=1#past-{TODAY.year}"' in heading, "V collapses it"
         assert "This Year Series" in html
+
+    def test_upcoming_open_by_default_with_arrow(self, logged_in_client, history):
+        html = logged_in_client.get("/").get_data(as_text=True)
+        heading = _heading(html, "upcoming")
+        assert OPEN in heading and 'aria-expanded="true"' in heading
+        assert 'href="/?hide_upcoming=1#upcoming"' in heading, "V collapses it"
+        assert "Upcoming Cup" in html
+
+    def test_collapsing_upcoming_keeps_this_year(self, logged_in_client, history):
+        _needs_this_year()
+        html = logged_in_client.get("/?hide_upcoming=1").get_data(as_text=True)
+        assert "Upcoming Cup" not in html
+        assert 'onclick="openNotifyModal()"' not in html, "Notify lives under Upcoming"
+        assert "This Year Series" in html
+        upcoming = _heading(html, "upcoming")
+        assert CLOSED in upcoming and 'href="/#upcoming"' in upcoming
+        current = _heading(html, f"past-{TODAY.year}")
+        assert OPEN in current
+        assert f'href="/?hide_upcoming=1&amp;hide_past=1#past-{TODAY.year}"' in current
+        assert '<input type="hidden" name="hide_upcoming" value="1">' in html
+        assert "hide_upcoming=1" in html.split("Print PDF")[0]
+
+    def test_both_collapsed(self, logged_in_client, history):
+        _needs_this_year()
+        html = logged_in_client.get("/?hide_upcoming=1&hide_past=1").get_data(
+            as_text=True
+        )
+        assert "Upcoming Cup" not in html and "This Year Series" not in html
+        assert CLOSED in _heading(html, "upcoming")
+        assert CLOSED in _heading(html, f"past-{TODAY.year}")
+
+    def test_collapsing_this_year_keeps_upcoming(self, logged_in_client, history):
+        _needs_this_year()
+        html = logged_in_client.get("/?hide_past=1").get_data(as_text=True)
+        assert "This Year Series" not in html
+        assert "Upcoming Cup" in html
+        heading = _heading(html, f"past-{TODAY.year}")
+        assert CLOSED in heading and f'href="/#past-{TODAY.year}"' in heading
+        assert OPEN in _heading(html, "upcoming")
+        assert '<input type="hidden" name="hide_past" value="1">' in html
+        assert "hide_past=1" in html.split("Print PDF")[0]
+        # Older years still open one at a time
+        assert f'href="/?past_year={LAST_YEAR}#past-{LAST_YEAR}"' in html
 
     def test_down_arrow_shows_only_that_year(self, logged_in_client, history):
         html = logged_in_client.get(f"/?past_year={LAST_YEAR}").get_data(as_text=True)
@@ -144,12 +212,12 @@ class TestSchedulePage:
         html = logged_in_client.get(f"/?past_year={LAST_YEAR}").get_data(as_text=True)
         assert "Upcoming Cup" not in html
         assert "This Year Series" not in html
+        # Each closed heading reopens just its own section (and closes the older year)
         upcoming = _heading(html, "upcoming")
-        assert CLOSED in upcoming and 'href="/"' in upcoming
+        assert CLOSED in upcoming and 'href="/?hide_past=1#upcoming"' in upcoming
         current = _heading(html, f"past-{TODAY.year}")
-        assert f'href="/#past-{TODAY.year}"' in current
-        # No chevron on this year's heading: it's redundant there
-        assert "section-arrow" not in current
+        assert CLOSED in current
+        assert f'href="/?hide_upcoming=1#past-{TODAY.year}"' in current
 
     def test_links_keep_filters_and_form_keeps_year(
         self, db, logged_in_client, admin_user, history
@@ -187,7 +255,8 @@ class TestSchedulePage:
         html = logged_in_client.get("/?past_year=1999").get_data(as_text=True)
         assert "Last Year Bowl" not in html
         assert "Upcoming Cup" in html
-        assert OPEN not in html
+        for year in (LAST_YEAR, TWO_YEARS_AGO):
+            assert CLOSED in _heading(html, f"past-{year}")
         assert 'name="past_year"' not in html
 
 
@@ -248,6 +317,30 @@ class TestPdf:
         assert "Old Timers Cup" not in html
         assert "Upcoming Cup" not in html and "<h2>Upcoming</h2>" not in html
         assert "This Year Series" not in html
+
+    def test_pdf_leaves_out_collapsed_upcoming(self, logged_in_client, history):
+        html = _pdf_html(logged_in_client, "/schedule.pdf?hide_upcoming=1")
+        assert "Upcoming Cup" not in html and "<h2>Upcoming</h2>" not in html
+
+    def test_pdf_leaves_out_collapsed_this_year(self, logged_in_client, history):
+        _needs_this_year()
+        html = _pdf_html(logged_in_client, "/schedule.pdf?hide_past=1")
+        assert "This Year Series" not in html
+        assert f"<h2>Past {TODAY.year}</h2>" not in html
+        assert "Upcoming Cup" in html
+
+    def test_public_page_collapses_this_year(self, client, db, admin_user, history):
+        _needs_this_year()
+        admin_user.schedule_published = True
+        admin_user.schedule_slug = "admin-sched"
+        db.session.commit()
+        html = client.get("/schedule/admin-sched").get_data(as_text=True)
+        assert 'href="/schedule/admin-sched?hide_past=1#past-' in html
+        html = client.get("/schedule/admin-sched?hide_past=1").get_data(as_text=True)
+        assert "This Year Series" not in html
+        assert "/schedule/admin-sched/schedule.pdf?hide_past=1" in html
+        pdf = _pdf_html(client, "/schedule/admin-sched/schedule.pdf?hide_past=1")
+        assert "This Year Series" not in pdf
 
     def test_pdf_includes_this_years_past(self, logged_in_client, history):
         _needs_this_year()
