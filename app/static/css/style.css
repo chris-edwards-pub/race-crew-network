@@ -220,3 +220,9 @@
     .crew-badge.no { background-color: #f8d7da !important; }
     .crew-badge.maybe { background-color: #fff3cd !important; }
 }
+
+/* Collapsible schedule section headings (Past YYYY): chevron next to the title */
+.section-toggle .section-arrow {
+    margin-left: 0.35rem;
+    vertical-align: -0.1em;
+}

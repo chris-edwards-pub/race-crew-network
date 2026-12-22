@@ -6,6 +6,8 @@ A simple web app for organizing sailing events. Track dates, locations, NOR/SI d
 
 - **Multi-user roles**: Admin (site-wide), Skipper (owns schedule + crew), Crew (views + RSVPs)
 - Single-page event table sorted by date, scoped to user's visible events
+- Past events are grouped by year: this year's are listed under **Past YYYY**, and each older year is one closed line with an up chevron (^). Opening a year (`?past_year=YYYY`) shows only that year, with a down chevron (V) that closes it again; Upcoming and this year's past collapse to closed headings that return to the normal view. Applies to the schedule page and the public schedule page; Print PDF matches what's on screen
+- **Notify Crew via Email** appears only under Upcoming and uses the events ticked there
 - Skippers manage their own crew and import their own event schedule
 - Crew members see their skippers' events with skipper filter dropdown
 - Location links to Google Maps

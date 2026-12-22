@@ -4,6 +4,11 @@
 
 ### Security
 
+## 0.83.0
+- Past events are grouped by year. This year's past events are listed under "Past 2026" as before; each older year is a single closed line with an up chevron (^). Opening a year shows only that year, with a down chevron (V) to close it, while Upcoming and this year's past collapse to one-line headings that return to the normal view. Applies to the schedule page and the public schedule page
+- Print PDF matches the screen: this year's past events normally, or only the opened older year
+- "Notify Crew via Email" now appears only under Upcoming and uses the events ticked there
+
 ## 0.82.0
 - Crew RSVP modal redesigned: Yes / Maybe and No / Remove sit two per row, with Cancel and Save below. Picking a status only selects it; Save stays disabled until the choice changes and shows a spinner while saving. "View Profile" is now a small link under the name, and "Clear" is called "Remove"
 - Saving a crew RSVP no longer reloads the page: the badge updates in place and a short confirmation (e.g. "Andy Myrick → Yes") appears. Scroll position and ticked events are kept. If the session expired or JavaScript is off it falls back to the old full-page save

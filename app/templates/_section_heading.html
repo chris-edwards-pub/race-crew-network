@@ -1,0 +1,16 @@
+{#- Collapsible schedule section heading: the whole heading is a link.
+    Closed sections show an up chevron (^, click to open); the open section shows a
+    down chevron (V, click to close). arrow=false leaves the chevron off (the heading is
+    still a link). Chevron paths from Bootstrap Icons (MIT). -#}
+{% macro section_heading(title, anchor, href, is_open, arrow=true) -%}
+<h5 class="mt-3 section-toggle" id="{{ anchor }}">
+    <a href="{{ href }}" class="text-reset text-decoration-none" aria-expanded="{{ 'true' if is_open else 'false' }}">{{ title }}
+        {%- if not arrow %}
+        {%- elif is_open %}
+        <svg class="section-arrow section-arrow-open" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"/></svg>
+        {%- else %}
+        <svg class="section-arrow section-arrow-closed" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M7.646 4.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1-.708.708L8 5.707l-5.646 5.647a.5.5 0 0 1-.708-.708z"/></svg>
+        {%- endif %}
+    </a>
+</h5>
+{%- endmacro %}
