@@ -473,16 +473,22 @@ class TestMonthDividerLabels:
         self, app, db, logged_in_client, admin_user
     ):
         today = date.today()
-        first_last_month = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
-        first_two_months_ago = (first_last_month - timedelta(days=1)).replace(day=1)
-
-        last_month_date = first_last_month + timedelta(days=2)
-        two_months_ago_date = first_two_months_ago + timedelta(days=2)
+        # Two months of one year, so neither is in a collapsed past-year section:
+        # this year when it has two finished months, otherwise last year (viewed)
+        if today.month >= 3:
+            year, url = today.year, "/"
+            last_month_date = date(year, today.month - 1, 3)
+            two_months_ago_date = date(year, today.month - 2, 3)
+        else:
+            year = today.year - 1
+            url = f"/?past_year={year}"
+            last_month_date = date(year, 11, 3)
+            two_months_ago_date = date(year, 10, 3)
 
         _create_regatta_on(db, "Past One", admin_user.id, two_months_ago_date)
         _create_regatta_on(db, "Past Two", admin_user.id, last_month_date)
 
-        resp = logged_in_client.get("/")
+        resp = logged_in_client.get(url)
         html = resp.data.decode()
 
         month_one = two_months_ago_date.strftime("%B")

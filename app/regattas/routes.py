@@ -32,6 +32,7 @@ from app.permissions import (
     can_view_regatta,
 )
 from app.regattas import bp
+from app.regattas.past_years import PastGroups, group_past_by_year
 from app.security import is_http_url
 
 logger = logging.getLogger(__name__)
@@ -67,6 +68,38 @@ def _apply_schedule_filters(upcoming, past, user):
     return upcoming, past, skipper_id, rsvp_filters
 
 
+def _past_groups(past: list) -> PastGroups:
+    """Group past events by year; ``?past_year=YYYY`` picks the older year to show."""
+    return group_past_by_year(
+        past, request.args.get("past_year", type=int), date.today()
+    )
+
+
+def _past_year_links(endpoint: str, groups: PastGroups, **args) -> dict:
+    """Links for the section arrows.
+
+    ``open[year]`` shows only that older year (down arrow). ``close`` returns to the
+    normal view (Upcoming + this year's past), landing on ``upcoming``, ``current`` (this
+    year's past) or ``selected`` (the year just closed). ``args`` are the page's other
+    query args (e.g. skipper, rsvp), kept in every link.
+    """
+    opens = {
+        year: url_for(endpoint, **args, past_year=year, _anchor=f"past-{year}")
+        for year in groups.older_years
+    }
+    close = {
+        "upcoming": url_for(endpoint, **args),
+        "current": url_for(endpoint, **args, _anchor=f"past-{groups.current_year}"),
+        "selected": url_for(endpoint, **args, _anchor=f"past-{groups.selected_year}"),
+    }
+    return {"open": opens, "close": close}
+
+
+def _pdf_upcoming(upcoming: list, groups: PastGroups) -> list:
+    """The PDF matches the screen: viewing an older year hides Upcoming."""
+    return [] if groups.selected_year else upcoming
+
+
 @bp.route("/")
 def index():
     if not current_user.is_authenticated:
@@ -76,6 +109,14 @@ def index():
     upcoming, past, skipper_id, rsvp_filters = _apply_schedule_filters(
         upcoming, past, current_user
     )
+    past_groups = _past_groups(past)
+
+    # Query args the past-year View/Hide links keep
+    link_args = {}
+    if request.args.get("skipper", type=int) is not None:
+        link_args["skipper"] = request.args.get("skipper", type=int)
+    if rsvp_filters:
+        link_args["rsvp"] = rsvp_filters
 
     users = (
         User.query.filter(User.invite_token.is_(None)).order_by(User.display_name).all()
@@ -103,6 +144,8 @@ def index():
         pdf_args["skipper"] = schedules[0].id
     if rsvp_filters:
         pdf_args["rsvp"] = rsvp_filters
+    if past_groups.selected_year:
+        pdf_args["past_year"] = past_groups.selected_year
 
     # Crew list for "Notify Crew" modal (skippers only)
     crew_list = []
@@ -128,7 +171,8 @@ def index():
     return render_template(
         "index.html",
         upcoming=upcoming,
-        past=past,
+        past_groups=past_groups,
+        past_links=_past_year_links("regattas.index", past_groups, **link_args),
         users=users,
         schedules=schedules,
         selected_skipper=skipper_id,
@@ -163,10 +207,11 @@ def pdf():
     else:
         pdf_title = f"{current_user.display_name}'s Race Schedule"
 
+    past_groups = _past_groups(past)
     html_str = render_template(
         "pdf_schedule.html",
-        upcoming=upcoming,
-        past=past,
+        upcoming=_pdf_upcoming(upcoming, past_groups),
+        past_sections=past_groups.pdf_sections(),
         generated_date=date.today().strftime("%B %d, %Y"),
         show_skipper=show_skipper,
         pdf_title=pdf_title,
@@ -198,12 +243,17 @@ def public_schedule(slug):
         .order_by(Regatta.start_date.desc())
         .all()
     )
+    past_groups = _past_groups(past)
+    pdf_args = (
+        {"past_year": past_groups.selected_year} if past_groups.selected_year else {}
+    )
     return render_template(
         "public_schedule.html",
         skipper=skipper,
         upcoming=upcoming,
-        past=past,
-        pdf_url=url_for("regattas.public_pdf", slug=slug),
+        past_groups=past_groups,
+        past_links=_past_year_links("regattas.public_schedule", past_groups, slug=slug),
+        pdf_url=url_for("regattas.public_pdf", slug=slug, **pdf_args),
     )
 
 
@@ -227,10 +277,11 @@ def public_pdf(slug):
         .order_by(Regatta.start_date.desc())
         .all()
     )
+    past_groups = _past_groups(past)
     html_str = render_template(
         "pdf_schedule.html",
-        upcoming=upcoming,
-        past=past,
+        upcoming=_pdf_upcoming(upcoming, past_groups),
+        past_sections=past_groups.pdf_sections(),
         generated_date=date.today().strftime("%B %d, %Y"),
         show_skipper=False,
         pdf_title=f"{skipper.display_name}'s Race Schedule",

@@ -135,16 +135,17 @@
     </table>
     {% endif %}
 
-    {% if past %}
-    <h2>Past</h2>
+    {# Matches the screen: this year's past events, plus the older year being viewed #}
+    {% for heading, events in past_sections %}
+    <h2>{{ heading }}</h2>
     <table class="past-table">
         <thead>
             {{ table_header() }}
         </thead>
         <tbody>
-            {{ regatta_rows(past) }}
+            {{ regatta_rows(events) }}
         </tbody>
     </table>
-    {% endif %}
+    {% endfor %}
 </body>
 </html>

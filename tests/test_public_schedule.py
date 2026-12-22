@@ -79,8 +79,9 @@ class TestPublicSchedule:
 
     def test_public_schedule_shows_past(self, db, client, admin_user):
         _publish_skipper(db, admin_user, "admin-schedule")
-        _create_past_regatta(db, admin_user, name="Winter Series")
-        resp = client.get("/schedule/admin-schedule")
+        past = _create_past_regatta(db, admin_user, name="Winter Series")
+        # Older years are collapsed; past_year opens it (ignored for this year)
+        resp = client.get(f"/schedule/admin-schedule?past_year={past.start_date.year}")
         assert b"Winter Series" in resp.data
 
     def test_public_schedule_shows_skipper_name(self, db, client, admin_user):

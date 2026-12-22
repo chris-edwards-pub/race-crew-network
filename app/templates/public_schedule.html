@@ -12,6 +12,7 @@
     <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
 </head>
 <body>
+    {% from "_section_heading.html" import section_heading %}
     <nav class="navbar navbar-dark bg-dark">
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('regattas.index') }}">
@@ -141,17 +142,34 @@
         </div>
         {% endmacro %}
 
+        {# Viewing an older year (?past_year=YYYY) shows only that year: Upcoming and this
+           year's past collapse to down-arrow headings that return to the normal view #}
+        {% set viewing_year = past_groups.selected_year %}
+        {% if viewing_year %}
+        {% if upcoming %}{{ section_heading("Upcoming", "upcoming", past_links.close.upcoming, false) }}{% endif %}
+        {% if past_groups.current %}{{ section_heading("Past " ~ past_groups.current_year, "past-" ~ past_groups.current_year, past_links.close.current, false, arrow=false) }}{% endif %}
+        {% else %}
         {% if upcoming %}
-        <h5>Upcoming</h5>
+        <h5 id="upcoming">Upcoming</h5>
         {{ regatta_table(upcoming, false, "upcoming") }}
         {% else %}
         <p class="text-muted">No upcoming events.</p>
         {% endif %}
-
-        {% if past %}
-        <h5 class="mt-4">Past</h5>
-        {{ regatta_table(past, true, "past") }}
+        {% if past_groups.current %}
+        <h5 class="mt-4" id="past-{{ past_groups.current_year }}">Past {{ past_groups.current_year }}</h5>
+        {{ regatta_table(past_groups.current, true, "past") }}
         {% endif %}
+        {% endif %}
+
+        {# Older years: one line each, down arrow opens that year only #}
+        {% for year in past_groups.older_years %}
+        {% if year == viewing_year %}
+        {{ section_heading("Past " ~ year, "past-" ~ year, past_links.close.selected, true) }}
+        {{ regatta_table(past_groups.selected, true, "past-" ~ year) }}
+        {% else %}
+        {{ section_heading("Past " ~ year, "past-" ~ year, past_links.open[year], false) }}
+        {% endif %}
+        {% endfor %}
     </div>
 
     <footer class="container mt-4 mb-3 text-center">

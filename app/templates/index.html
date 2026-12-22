@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_section_heading.html" import section_heading %}
 {% block content %}
 
 <div class="mb-3 d-flex flex-wrap align-items-center">
@@ -74,6 +75,7 @@
                    onchange="document.getElementById('filter-form').submit()">
             <label class="btn btn-outline-danger" for="rsvp-no">No</label>
         </div>
+        {% if past_groups.selected_year %}<input type="hidden" name="past_year" value="{{ past_groups.selected_year }}">{% endif %}
     </form>
 </div>
 
@@ -200,7 +202,7 @@
 </div>
 {% if can_manage_any %}
 <div class="text-end event-table-desktop">
-    {% if current_user.is_skipper and crew_list %}
+    {% if current_user.is_skipper and crew_list and not is_past %}
     <button type="button" class="btn btn-sm btn-outline-primary" onclick="openNotifyModal()">Notify Crew via Email</button>
     {% endif %}
     <button type="button" class="btn btn-sm btn-outline-danger" onclick="openBulkDeleteModal('{{ table_id }}')">Delete Selected</button>
@@ -284,17 +286,34 @@
 </div>
 {% endmacro %}
 
+{# Viewing an older year (?past_year=YYYY) shows only that year: Upcoming and this
+   year's past collapse to down-arrow headings that return to the normal view #}
+{% set viewing_year = past_groups.selected_year %}
+{% if viewing_year %}
+{% if upcoming %}{{ section_heading("Upcoming", "upcoming", past_links.close.upcoming, false) }}{% endif %}
+{% if past_groups.current %}{{ section_heading("Past " ~ past_groups.current_year, "past-" ~ past_groups.current_year, past_links.close.current, false, arrow=false) }}{% endif %}
+{% else %}
 {% if upcoming %}
-<h5>Upcoming</h5>
+<h5 id="upcoming">Upcoming</h5>
 {{ regatta_table(upcoming, false, "upcoming", show_skipper) }}
 {% else %}
 <p class="text-muted">No upcoming events. {% if current_user.is_admin or current_user.is_skipper %}Add one!{% endif %}</p>
 {% endif %}
-
-{% if past %}
-<h5 class="mt-4">Past</h5>
-{{ regatta_table(past, true, "past", show_skipper) }}
+{% if past_groups.current %}
+<h5 class="mt-4" id="past-{{ past_groups.current_year }}">Past {{ past_groups.current_year }}</h5>
+{{ regatta_table(past_groups.current, true, "past", show_skipper) }}
 {% endif %}
+{% endif %}
+
+{# Older years: one line each, down arrow opens that year only #}
+{% for year in past_groups.older_years %}
+{% if year == viewing_year %}
+{{ section_heading("Past " ~ year, "past-" ~ year, past_links.close.selected, true) }}
+{{ regatta_table(past_groups.selected, true, "past-" ~ year, show_skipper) }}
+{% else %}
+{{ section_heading("Past " ~ year, "past-" ~ year, past_links.open[year], false) }}
+{% endif %}
+{% endfor %}
 
 {% if current_user.is_skipper and crew_list %}
 <!-- Notify Crew Modal -->
@@ -472,11 +491,10 @@ function openBulkDeleteModal(tableId) {
     modal.show();
 }
 
-// Notify about every ticked event, in the Upcoming and Past tables alike: each table
-// has its own Notify button, and the one under Past sits at the bottom of the page,
-// so scoping to one table made it report "No events selected." for upcoming ticks.
+// Notify Crew only appears under Upcoming, so it uses the events ticked there; ticks in
+// a Past table are for Delete Selected.
 function openNotifyModal() {
-    var checked = document.querySelectorAll('input[name="selected"]:checked');
+    var checked = document.querySelectorAll('input[name="selected"][form="upcoming-form"]:checked');
     if (checked.length === 0) {
         alert('No events selected.');
         return;

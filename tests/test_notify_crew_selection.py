@@ -1,9 +1,9 @@
-"""Notify Crew via Email must use ticked events from any table on the schedule.
+"""Notify Crew via Email: one button, under Upcoming, using the events ticked there.
 
-Regression: the schedule has an Upcoming and a Past table, each with its own Notify
-button. The JS only looked at ticks in the button's own table, so ticking an upcoming
-regatta and pressing the Notify button at the bottom of the page (under Past) showed
-"No events selected." The click itself is covered by /browser-test; these tests pin
+Regression: the schedule used to have a Notify button under both Upcoming and Past, and
+the bottom (Past) one only looked at its own table, so ticking an upcoming regatta and
+pressing it showed "No events selected." Notify now appears only under Upcoming and
+reads that table's ticks. The click itself is covered by /browser-test; these tests pin
 the page wiring and the route.
 """
 
@@ -49,23 +49,41 @@ def _notify_function(html: str) -> str:
     return match.group(0)
 
 
-def test_every_notify_button_opens_the_same_modal(logged_in_skipper, skipper_schedule):
+def test_notify_button_only_under_upcoming(logged_in_skipper, skipper_schedule):
     html = logged_in_skipper.get("/").get_data(as_text=True)
     buttons = re.findall(r'onclick="(openNotifyModal\([^)]*\))"', html)
-    # One button under Upcoming and one under Past, neither scoped to its table
-    assert len(buttons) == 2
-    assert set(buttons) == {"openNotifyModal()"}
+    assert buttons == ["openNotifyModal()"]
+    # It sits with the Upcoming table, before any Past section
+    assert html.index('openNotifyModal()"') < html.index('id="past-')
 
 
-def test_notify_collects_ticks_from_all_tables(logged_in_skipper, skipper_schedule):
-    upcoming, past, _ = skipper_schedule
+def test_no_notify_button_when_viewing_an_older_year(
+    db, logged_in_skipper, skipper_user, skipper_schedule
+):
+    old = Regatta(
+        name="Old Cup",
+        location="YC",
+        start_date=date(date.today().year - 2, 6, 1),
+        created_by=skipper_user.id,
+    )
+    db.session.add(old)
+    db.session.commit()
+    html = logged_in_skipper.get(f"/?past_year={old.start_date.year}").get_data(
+        as_text=True
+    )
+    assert "Old Cup" in html
+    assert 'onclick="openNotifyModal()"' not in html
+
+
+def test_notify_uses_upcoming_ticks(logged_in_skipper, skipper_schedule):
+    upcoming, _, _ = skipper_schedule
     html = logged_in_skipper.get("/").get_data(as_text=True)
     fn = _notify_function(html)
-    assert 'input[name="selected"]:checked' in fn
-    assert "[form=" not in fn, "must not limit the selection to one table's form"
-    # Both tables' rows carry a ticked-event checkbox the function will see
-    boxes = re.findall(r'<input type="checkbox" name="selected" value="(\d+)"', html)
-    assert {str(upcoming.id), str(past.id)} <= set(boxes)
+    assert 'input[name="selected"][form="upcoming-form"]:checked' in fn
+    assert (
+        f'<input type="checkbox" name="selected" value="{upcoming.id}" '
+        'form="upcoming-form">' in html
+    )
 
 
 @patch("app.regattas.routes.notify_crew", return_value=1)
